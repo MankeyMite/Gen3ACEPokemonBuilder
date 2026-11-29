@@ -247,6 +247,8 @@
       "fixedTID": 40122,
       "ot_name": "CHANNEL",
       "shinyLocked": false,
+      "defaultLanguage": 2,
+      "allowedLanguages": [2, 3, 4, 5, 7],
       "defaultOriginGame": 1,
       "defaultMetLocation": "(Fateful Encounter)",
       "defaultBall": "Poke Ball",

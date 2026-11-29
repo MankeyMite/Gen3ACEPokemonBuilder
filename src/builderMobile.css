@@ -54,8 +54,7 @@
   background: var(--desktop-surface);
 }
 
-.builder-mobile :is(.profile-drawer-toggle, .builder-intro, .import-optional-label),
-.builder-mobile :is(#builderDetailsCard, .mobile-pokemon-preview, .encounter-browser-sprite),
+.builder-mobile :is(.profile-drawer-toggle, #builderDetailsCard),
 .builder-mobile :is(.builder-setup-bar, .output-header-row),
 .builder-mobile > .site-footer {
   display: none;
@@ -801,7 +800,7 @@
   display: none !important;
 }
 
-.builder-mobile .builder-panels:not([data-phone-measuring]) :is(
+.builder-mobile .builder-panels[data-phone-paged]:not([data-phone-measuring]) :is(
   #builderSelectionDock, #builderEncounterDock, .builder-pid-editor, .builder-stat-editor,
   #statGraph, .builder-output-settings, .builder-output-controls, .builder-output-workspace,
   .builder-output-actions, #builderMobileOutputActionsDock, .tab-content,

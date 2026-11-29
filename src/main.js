@@ -1114,7 +1114,7 @@ function randomizeHatchedIvs() {
       // Force English-only languages for specific events where only English
       // game versions are supported in this dataset.
       try {
-        const englishOnly = ['POKEMON_ROCKS_METANG','WISHMKR_BEST','WISHMKR_SHINY','DOEL_DEOXYS','SPACE_CENTER_DEOXYS','BERRY_PROGRAM_UPDATE_ZIGZAGOON','BERRY_PROGRAM_UPDATE_ZIGZAGOON_RUBY','CHANNEL_JIRACHI','PCNY_WISH_EGGS','MYSTRY_MEW'];
+        const englishOnly = ['POKEMON_ROCKS_METANG','WISHMKR_BEST','WISHMKR_SHINY','DOEL_DEOXYS','SPACE_CENTER_DEOXYS','BERRY_PROGRAM_UPDATE_ZIGZAGOON','BERRY_PROGRAM_UPDATE_ZIGZAGOON_RUBY','PCNY_WISH_EGGS','MYSTRY_MEW'];
         if (englishOnly.includes(String(tag).toUpperCase())) {
           const langSel = $('#language');
           if (langSel && langSel.options) {
@@ -1278,16 +1278,6 @@ function randomizeHatchedIvs() {
           // The user will get it from Find Legal PID.
           const sidEl = $('#sid');
           if (sidEl) sidEl.value = '0';
-
-          // Force language to English (Channel Jirachi is English-only)
-          const langSel = $('#language');
-          if (langSel && langSel.options) {
-            for (const o of Array.from(langSel.options)) {
-              o.disabled = String(o.value) !== '2';
-            }
-            langSel.value = '2';
-            try { langSel.dispatchEvent(new Event('change')); } catch (e) {}
-          }
 
           // set met location to Fateful entry if present
           const sel = $('#metLocation');
@@ -3972,34 +3962,15 @@ function renderSpeciesSprite(img, speciesId) {
 }
 
 function updateSpeciesSprite(speciesId) {
-  renderSpeciesSprite($('#speciesSprite'), speciesId);
-  updateDesktopPokemonPreviewSprite(speciesId);
-}
-
-function updateEncounterBrowseSprite(speciesId) {
-  renderSpeciesSprite(document.getElementById('encounterBrowseSprite'), speciesId);
-  updateDesktopPokemonPreviewSprite(speciesId);
-}
-
-function updateDesktopPokemonPreviewSprite(speciesId) {
-  const img = document.getElementById('desktopPokemonPreviewSprite');
-  const preview = document.getElementById('desktopPokemonPreview');
-  renderSpeciesSprite(img, speciesId);
-  preview?.classList.toggle('has-sprite', Boolean(img?.classList.contains('visible')));
+  renderSpeciesSprite(document.getElementById('desktopPokemonPreviewSprite'), speciesId);
   queueBuilderPreview();
 }
 
-function updateUnownPreviewSprites(formIndex) {
-  const spritePath = getUnownSpritePath(formIndex);
-  const altText = `Unown ${UNOWN_FORMS[formIndex]}`;
-  for (const imageId of ['speciesSprite', 'encounterBrowseSprite', 'desktopPokemonPreviewSprite']) {
-    const img = document.getElementById(imageId);
-    if (!img) continue;
-    img.src = spritePath;
-    img.alt = altText;
-    img.classList.add('visible');
-  }
-  document.getElementById('desktopPokemonPreview')?.classList.add('has-sprite');
+function updateUnownPreviewSprite(formIndex) {
+  const img = document.getElementById('desktopPokemonPreviewSprite');
+  img.src = getUnownSpritePath(formIndex);
+  img.alt = `Unown ${UNOWN_FORMS[formIndex]}`;
+  img.classList.add('visible');
 }
 
 // â”€â”€ Unown form helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -4040,7 +4011,7 @@ function updateUnownFormFromPID() {
   const sel = document.getElementById('unownForm');
   if (sel) sel.value = String(formIndex);
   // Update sprite to matching form
-  updateUnownPreviewSprites(formIndex);
+  updateUnownPreviewSprite(formIndex);
 }
 
 /**
@@ -4096,7 +4067,7 @@ function filterUnownLocationsByForm() {
 /** Update sprite to match the currently selected Unown form. */
 function updateUnownFormSprite() {
   const formIndex = Number(document.getElementById('unownForm')?.value ?? 0);
-  updateUnownPreviewSprites(formIndex);
+  updateUnownPreviewSprite(formIndex);
 }
 
 // When user manually picks a form, update sprite + filter locations
@@ -4292,7 +4263,7 @@ function boot(){
       option.textContent = 'Choose Pokémon';
       speciesSelect.appendChild(option);
       speciesSelect.disabled = true;
-      updateEncounterBrowseSprite(0);
+      updateSpeciesSprite(0);
       status.textContent = source
         ? 'Choose a category to see compatible Pokémon.'
         : 'Choose a source, then a category, to see compatible Pokémon.';
@@ -4326,7 +4297,7 @@ function boot(){
     speciesSelect.value = availableSpecies.some(([id]) => String(id) === preferredValue)
       ? preferredValue
       : '';
-    updateEncounterBrowseSprite(Number(speciesSelect.value) || 0);
+    updateSpeciesSprite(Number(speciesSelect.value) || 0);
     status.textContent = `${availableSpecies.length} Pokémon available in ${subcategory.label}.`;
   }
 
@@ -4443,7 +4414,7 @@ function boot(){
     });
     speciesSelect.addEventListener('change', () => {
       const speciesId = Number(speciesSelect.value) || 0;
-      updateEncounterBrowseSprite(speciesId);
+      updateSpeciesSprite(speciesId);
       if (!speciesId || !speciesAutocomplete?.selectById?.(speciesId)) return;
       $('#species').value = String(speciesId);
 
@@ -11494,9 +11465,6 @@ function checkShiny() {
   // Refresh sprite to show shiny/normal version
   const speciesId = Number($('#species').value) || 0;
   updateSpeciesSprite(speciesId);
-  if (document.body.classList.contains('encounter-browser-mode')) {
-    updateEncounterBrowseSprite(speciesId);
-  }
 }
 
 function getDesiredPidParityForGeneration(speciesId, ability, preference) {

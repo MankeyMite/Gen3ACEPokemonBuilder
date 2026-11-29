@@ -13,34 +13,16 @@ function getStartupSpecies() {
     .map(([speciesId, name]) => ({ id: String(speciesId), name: String(name) }));
 }
 
-function createStartupSpeciesPicker(selectElement, onSelect) {
+function bindStartupSpeciesPicker(wrapper, onSelect) {
   const items = getStartupSpecies();
   let selectedId = '';
   let selectedIndex = -1;
   let visibleItems = [];
 
-  const wrapper = document.createElement('div');
-  wrapper.id = selectElement.id;
-  wrapper.className = 'autocomplete-wrapper startup-species-picker';
-  wrapper.dataset.startupPicker = 'true';
-
-  const input = document.createElement('input');
-  input.id = `${selectElement.id}-input`;
-  input.type = 'text';
-  input.className = 'autocomplete-input';
-  input.placeholder = '— Select —';
-  input.autocomplete = 'off';
-
-  const dropdown = document.createElement('div');
-  dropdown.id = `${selectElement.id}-options`;
-  dropdown.className = 'autocomplete-dropdown';
+  const input = wrapper.querySelector('.autocomplete-input');
+  const dropdown = wrapper.querySelector('.autocomplete-dropdown');
   dropdown.style.maxHeight = '160px';
   dropdown.style.overflowY = 'auto';
-  dropdown.setAttribute('role', 'listbox');
-  input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-autocomplete', 'list');
-  input.setAttribute('aria-controls', dropdown.id);
-  input.setAttribute('aria-expanded', 'false');
 
   Object.defineProperty(wrapper, 'value', {
     configurable: true,
@@ -163,40 +145,24 @@ function createStartupSpeciesPicker(selectElement, onSelect) {
     }, 150);
   });
 
-  wrapper.append(input, dropdown);
-  selectElement.parentNode.replaceChild(wrapper, selectElement);
-  return wrapper;
+  input.disabled = false;
 }
 
 const nextStep = document.getElementById('builderNextStep');
 const guidance = document.getElementById('builderSetupGuidance');
-let builderPromise = null;
-function loadBuilder() {
-  if (builderPromise) return builderPromise;
-  document.documentElement.classList.add('builder-loading');
-  builderPromise = import('./main.js')
-    .then(() => {
-      nextStep.disabled = false;
-      document.documentElement.classList.remove('builder-loading');
-      document.documentElement.classList.add('builder-ready');
-    })
-    .catch(error => {
-      document.documentElement.classList.remove('builder-loading');
-      document.documentElement.classList.add('builder-load-failed');
-      if (guidance) guidance.textContent = 'The builder could not finish loading. Refresh the page to try again.';
-      console.error('Failed to load the Pokémon builder:', error);
-    });
-  return builderPromise;
-}
+bindStartupSpeciesPicker(document.getElementById('species'), item => {
+  if (!document.documentElement.classList.contains('builder-load-failed')) {
+    guidance.textContent = `Loading builder options for ${item.name}…`;
+  }
+});
 
-const speciesSelect = document.getElementById('species');
-if (speciesSelect) {
-  createStartupSpeciesPicker(speciesSelect, item => {
-    if (document.documentElement.classList.contains('builder-load-failed')) return;
-    if (guidance) guidance.textContent = `Loading builder options for ${item.name}…`;
-    loadBuilder();
+import('./main.js')
+  .then(() => {
+    nextStep.disabled = false;
+    document.documentElement.classList.add('builder-ready');
+  })
+  .catch(error => {
+    document.documentElement.classList.add('builder-load-failed');
+    guidance.textContent = 'The builder could not finish loading. Refresh the page to try again.';
+    console.error('Failed to load the Pokémon builder:', error);
   });
-}
-
-// Let the lightweight picker paint while the main module preloads.
-window.requestAnimationFrame(() => window.requestAnimationFrame(loadBuilder));

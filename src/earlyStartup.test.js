@@ -10,9 +10,11 @@ assert.doesNotMatch(html, /<script type="module" src="\.\/src\/main\.js"><\/scri
 assert.match(html, /<link rel="modulepreload" href="\.\/src\/earlyStartup\.js"\s*\/>/);
 assert.match(html, /<link rel="modulepreload" href="\.\/src\/main\.js"\s*\/>/);
 assert.match(html, /<button id="builderNextStep" type="button" disabled>/);
+assert.match(html, /<div id="species" class="autocomplete-wrapper">\s*<input id="species-input"[^>]*disabled/);
+assert.doesNotMatch(html, /<select id="species"|pokemon-preview-bubbles|stasis-(?:fluid|bubble)/);
 assert.match(startupSource, /import \{ SPECIES \} from '\.\/data\/species\.gen3\.js'/);
-assert.match(startupSource, /builderPromise = import\('\.\/main\.js'\)/);
-assert.match(startupSource, /requestAnimationFrame\(\(\) => window\.requestAnimationFrame\(loadBuilder\)\)/);
+assert.match(startupSource, /bindStartupSpeciesPicker\(document\.getElementById\('species'\)/);
+assert.match(startupSource, /\nimport\('\.\/main\.js'\)\s*\.then/);
 assert.match(startupSource, /wrapper\.dataset\.earlySelectedId = selectedId/);
 assert.match(startupSource, /window\.__aceEarlySpeciesState = \{ selectedId, query: item\.name \}/);
 assert.match(mainSource, /const startupSpeciesId = String\(/);

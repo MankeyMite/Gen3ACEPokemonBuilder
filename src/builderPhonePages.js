@@ -63,6 +63,7 @@ export function createPhonePager(viewport, getItems, onPageChange) {
       item.setAttribute('data-phone-page-item', '');
       item.setAttribute('data-phone-offscreen', '');
     }
+    viewport.setAttribute('data-phone-paged', '');
     viewport.removeAttribute('data-phone-measuring');
 
     pages = [];

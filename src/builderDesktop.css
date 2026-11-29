@@ -82,9 +82,7 @@ main.layout-vertical .builder-workbench > .card {
   background: var(--desktop-surface);
 }
 
-.builder-desktop .profile-drawer-toggle,
-.builder-desktop .builder-intro,
-.builder-desktop .import-optional-label {
+.builder-desktop .profile-drawer-toggle {
   display: none;
 }
 
@@ -1158,11 +1156,10 @@ main.layout-vertical .builder-workbench > .card {
   font-variant-numeric: tabular-nums;
 }
 
-.builder-preview .desktop-pokemon-preview {
+.builder-preview-display {
   position: relative;
-  inset: auto;
-  display: block;
-  width: 100%;
+  display: grid;
+  place-items: center;
   height: clamp(7.8rem, 21vh, 13.5rem);
   overflow: hidden;
   border: 1px solid #2c4f61;
@@ -1172,39 +1169,16 @@ main.layout-vertical .builder-workbench > .card {
     repeating-linear-gradient(0deg, transparent 0 22px, #85d5ed0e 23px 24px),
     repeating-linear-gradient(90deg, transparent 0 22px, #85d5ed0e 23px 24px),
     #0a1d2a;
-  filter: none;
 }
 
-.builder-preview .desktop-pokemon-preview::before,
-.builder-preview .desktop-pokemon-preview::after,
-.builder-preview .desktop-pokemon-preview-screen::before,
-.builder-preview .desktop-pokemon-preview-screen::after,
-.builder-preview .desktop-pokemon-preview-bubbles,
-.builder-preview .desktop-pokemon-preview-status-lights {
-  display: none;
-}
-
-.builder-preview .desktop-pokemon-preview-screen {
-  inset: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.builder-preview .desktop-pokemon-preview-sprite {
+.builder-preview-sprite {
   width: 75%;
   height: 88%;
   max-width: 11rem;
   max-height: 11rem;
   object-fit: contain;
   transform: none;
-  opacity: 1;
   filter: drop-shadow(0 7px 7px #030e17b0);
-  animation: none;
-}
-
-.builder-preview-display {
-  position: relative;
 }
 
 .builder-preview-pokerus {
@@ -1471,7 +1445,7 @@ main.layout-vertical .builder-workbench > .card {
     gap: 0.65rem;
   }
 
-  .builder-preview .desktop-pokemon-preview {
+  .builder-preview-display {
     height: clamp(6.75rem, 18vh, 8.5rem);
   }
 

@@ -144,8 +144,7 @@ const mainSource = await readFile(new URL('../main.js', import.meta.url), 'utf8'
 assert.match(indexMarkup, /id="encounterBrowseCategory"/);
 assert.match(indexMarkup, /id="encounterBrowseSubcategory"/);
 assert.match(indexMarkup, /id="encounterBrowseSpecies"/);
-assert.match(indexMarkup, /id="encounterBrowseSprite"[^>]*class="species-sprite encounter-browser-sprite"/);
-assert.match(indexMarkup, /id="desktopPokemonPreviewSprite"[^>]*class="species-sprite desktop-pokemon-preview-sprite"/);
+assert.match(indexMarkup, /class="builder-preview-display">\s*<img id="desktopPokemonPreviewSprite"/);
 assert.match(indexMarkup, /id="encounterBrowseStatus"[^>]*aria-live="polite"/);
 assert.match(indexMarkup, /<option value="">Choose source<\/option>/);
 assert.match(indexMarkup, /<option value="">Choose category<\/option>/);
@@ -153,7 +152,7 @@ assert.match(indexMarkup, /<option value="">Choose Pokémon<\/option>/);
 
 assert.match(
   mainSource,
-  /function checkShiny\(\)[\s\S]*?updateSpeciesSprite\(speciesId\);[\s\S]*?encounter-browser-mode[\s\S]*?updateEncounterBrowseSprite\(speciesId\);/,
+  /function checkShiny\(\)[\s\S]*?updateSpeciesSprite\(speciesId\);\s*}/,
 );
 
 console.log('encounter browser tests passed');

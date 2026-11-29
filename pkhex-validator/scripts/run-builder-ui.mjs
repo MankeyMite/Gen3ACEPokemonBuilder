@@ -128,7 +128,34 @@ try {
   await client.send('Runtime.enable');
   const desktopMetrics = { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false };
   const phoneMetrics = { width: 390, height: 844, deviceScaleFactor: 1, mobile: true };
+
+  await client.send('Network.enable');
+  await client.send('Network.setBlockedURLs', { urls: ['*/src/earlyStartup.js', '*/src/main.js'] });
+  for (const [mode, metrics] of [['desktop', desktopMetrics], ['mobile', phoneMetrics]]) {
+    await client.send('Emulation.setDeviceMetricsOverride', metrics);
+    const startupUrl = new URL(targetUrl);
+    startupUrl.searchParams.set('startupProbe', mode);
+    await client.send('Page.navigate', { url: startupUrl.href });
+    await waitFor(client, `location.search.includes('startupProbe=${mode}') && document.readyState === 'complete'`, 15_000);
+    const initialLayout = await evaluate(client, `(() => {
+      const search = document.querySelector('#builderEncounterPanel #species-input');
+      return {
+        modeMatches: document.body.classList.contains('builder-${mode}'),
+        searchVisible: search?.offsetHeight > 0 && search.disabled,
+        tabsVisible: document.querySelector('#builderTabEncounter').offsetHeight > 0,
+        previewVisible: document.querySelector('#builderPreview .builder-preview-display').offsetHeight > 0,
+        oldLayoutAbsent: !document.querySelector('select#species, .desktop-pokemon-preview, .mobile-pokemon-preview'),
+        scriptsPending: !document.documentElement.classList.contains('builder-ready'),
+      };
+    })()`);
+    if (!initialLayout.modeMatches || !initialLayout.searchVisible || !initialLayout.tabsVisible ||
+        initialLayout.previewVisible !== (mode === 'desktop') || !initialLayout.oldLayoutAbsent || !initialLayout.scriptsPending) {
+      throw new Error(`Unexpected ${mode} layout before scripts loaded: ${JSON.stringify(initialLayout)}`);
+    }
+  }
+  await client.send('Network.setBlockedURLs', { urls: [] });
   await client.send('Emulation.setDeviceMetricsOverride', desktopMetrics);
+  await client.send('Page.navigate', { url: targetUrl });
   await waitFor(client, "document.documentElement?.classList?.contains('builder-ready') === true");
 
   await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 600 });
@@ -192,6 +219,32 @@ try {
     origin.dispatchEvent(new Event('change', { bubbles: true }));
     check('Wild origin selected');
     return cases;
+  })()`);
+
+  const channelJirachiLanguages = await evaluate(client, `(() => {
+    const change = (id, value) => {
+      const field = document.getElementById(id);
+      field.value = value;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    if (!document.querySelector('#species').selectById(409)) throw new Error('Could not select Jirachi.');
+    change('pokemonOrigin', 'mystery');
+    change('mysteryEvent', 'WISHMKR_BEST');
+    change('mysteryEvent', 'CHANNEL_JIRACHI');
+
+    const language = document.querySelector('#language');
+    const enabled = Array.from(language.options).filter(option => !option.disabled);
+    const languages = enabled.map(option => option.textContent);
+    if (language.disabled || language.value !== '2' || languages.join(',') !== 'English,French,Italian,German,Spanish') {
+      throw new Error('Unexpected CHANNEL Jirachi language options: ' + JSON.stringify(languages));
+    }
+    for (const option of enabled) {
+      change('language', option.value);
+      if (language.value !== option.value || document.querySelector('#otName').value !== 'CHANNEL') {
+        throw new Error('Could not apply CHANNEL Jirachi language: ' + option.textContent);
+      }
+    }
+    return languages;
   })()`);
 
   const trainerIdDice = await evaluate(client, `(async () => {
@@ -715,6 +768,7 @@ try {
   console.log(JSON.stringify({
     browser: path.basename(chromePath),
     experienceDefaults,
+    channelJirachiLanguages,
     trainerIdDice,
     importedTrainerIdDice,
     frlgBoxNames,
