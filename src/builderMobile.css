@@ -155,11 +155,28 @@
   flex: 1;
   min-height: 0;
   margin-top: 0.8rem;
-  overflow: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
-.builder-mobile .builder-panels:has(#builderEncounterPanel:not([hidden]) #builderPhoneGuideDock:not([hidden])) {
-  overflow-y: auto;
+.builder-scroll-hint {
+  display: none;
+}
+
+.builder-mobile .builder-scroll-hint:not([hidden]) {
+  display: block;
+  flex: none;
+  margin: 0;
+  padding-block: 0.1rem;
+  border-top: 1px solid var(--border-soft);
+  color: var(--accent-glow);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.builder-mobile #builderDesktopEditor:has(#builderCodesPanel:not([hidden])) .builder-panels {
+  margin-top: 0.35rem;
 }
 
 .builder-mobile :is(.builder-panel, #pidFinderOverlay) :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
@@ -183,7 +200,7 @@
 
 .builder-mobile .builder-step-footer {
   flex: none;
-  grid-template-columns: auto minmax(2.4rem, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.4rem 0.6rem;
   margin-inline: -0.75rem;
   padding: 0.6rem 0.75rem max(0.6rem, env(safe-area-inset-bottom));
@@ -191,12 +208,10 @@
   background: #112737;
 }
 
-.builder-mobile #builderDesktopEditor:has(
-  #builderCodesPanel:not([hidden]) :is(.box-code-output-grid, .base64-box-row, #builderPhoneHexDisplay > span)[data-phone-page-item]:not([data-phone-offscreen])
-) #builderPhoneVerificationDock:has(#pkhexVerificationStatus:not([hidden])) {
+.builder-mobile #builderDesktopEditor:has(#builderCodesPanel:not([hidden]))
+  #builderPhoneVerificationDock:has(#pkhexVerificationStatus:not([hidden])) {
   display: block;
   flex: none;
-  padding-top: 0.5rem;
 }
 
 .builder-mobile #builderPhoneVerificationDock #pkhexVerificationStatus:not([hidden]) {
@@ -230,19 +245,11 @@
   grid-column: 1;
 }
 
-.builder-mobile #builderPhonePageCount {
-  grid-column: 2;
-  align-self: center;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
 .builder-mobile .builder-step-footer #builderNextStep {
-  grid-column: 3;
+  grid-column: 2;
 }
 
-.builder-mobile .builder-step-footer:has(#builderPhonePageCount[hidden]) #builderPreviousStep[hidden] ~ #builderNextStep {
+.builder-mobile .builder-step-footer #builderPreviousStep[hidden] ~ #builderNextStep {
   grid-column: 1 / -1;
 }
 
@@ -636,15 +643,20 @@
   max-width: 100%;
 }
 
-.builder-mobile #base64CodeDisplay,
-.builder-mobile #hexOutput {
+.builder-mobile #base64CodeDisplay {
   min-height: 8rem;
   margin: 0;
   padding: 0.45rem;
   border: 1px solid var(--border-soft);
   border-radius: 0.55rem;
   background: #081525;
-  font: 0.82rem/1.7 "Atkinson Hyperlegible Mono", Consolas, monospace;
+  font: 0.82rem/1.5 "Atkinson Hyperlegible Mono", Consolas, monospace;
+}
+
+.builder-mobile #base64CodeDisplay:empty::before {
+  content: 'Generate a code to see its box names here.';
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
 }
 
 .builder-mobile #base64CodeDisplay .base64-code-header {
@@ -681,25 +693,8 @@
   gap: 0.35rem;
 }
 
-@media (max-height: 900px), (max-width: 360px) and (max-height: 925px) {
-  .builder-mobile:has(#builderCodesPanel:not([hidden]) .box-code-output-grid[data-phone-page-item]:not([data-phone-offscreen]))
-    :is(.builder-setup-bar, .builder-card-header) {
-    display: none;
-  }
-}
-
-@media (max-height: 810px) {
-  .builder-mobile:has(#builderCodesPanel:not([hidden]) .box-code-output-grid[data-phone-page-item]:not([data-phone-offscreen]))
-    .builder-tabs {
-    display: none;
-  }
-}
-
-@media (max-height: 700px) {
-  .builder-mobile:has(#builderCodesPanel:not([hidden]) .box-code-output-grid[data-phone-page-item]:not([data-phone-offscreen]))
-    .builder-site-header {
-    display: none;
-  }
+.builder-mobile .gba-box-name-preview {
+  height: 1.5rem;
 }
 
 .builder-mobile:has(#pidFinderOverlay.open) {
@@ -800,15 +795,6 @@
   display: none !important;
 }
 
-.builder-mobile .builder-panels[data-phone-paged]:not([data-phone-measuring]) :is(
-  #builderSelectionDock, #builderEncounterDock, .builder-pid-editor, .builder-stat-editor,
-  #statGraph, .builder-output-settings, .builder-output-controls, .builder-output-workspace,
-  .builder-output-actions, #builderMobileOutputActionsDock, .tab-content,
-  .box-code-output-grid, .builder-code-heading
-):not([data-phone-page-item]):not(:has([data-phone-page-item]:not([data-phone-offscreen]))) {
-  display: none;
-}
-
 .builder-mobile #hexOutput {
   display: none;
 }
@@ -823,6 +809,7 @@
   font-size: 0.82rem;
   line-height: 1.7;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .builder-mobile #builderPhoneHexDisplay > span {

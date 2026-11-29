@@ -2,7 +2,7 @@ import { getNationalDexNumber } from './data/nationalDex.gen3.js';
 import { getExpGroup } from './data/expGroups.gen3.js';
 import { GEN3_RIBBON_CONTROLS } from './domain/ribbonLegality.js';
 import { expForLevel } from './lib/exp.js';
-import { connectPhonePageControls, createPhonePager } from './builderPhonePages.js';
+import { connectPhonePageControls } from './builderPhonePages.js';
 import { alignBase64PreviewGlyphs } from './lib/gen3/base64CodeDisplay.js';
 
 const desktopQuery = window.matchMedia('(min-width: 1000px)');
@@ -10,7 +10,6 @@ const previewFields = new Set(['item-input', 'pokerusStatus', ...GEN3_RIBBON_CON
 const formatNumber = new Intl.NumberFormat();
 let selectStep;
 let syncProgress;
-let revealPhoneField;
 let previewFrame;
 let progress = {
   originReady: false,
@@ -18,17 +17,6 @@ let progress = {
     builderTabEncounter: { fields: ['species-input'], message: 'Choose a Pokémon to continue.' },
   },
 };
-
-const PHONE_PANEL_ITEMS = {
-  builderEncounterPanel: '#builderSetupStage > .row, #builderEncounterDock .row',
-  builderTrainerPanel: '#builderTrainerDock .builder-trainer-fields > *',
-  builderPidPanel: '#builderTraitsDock .row, #builderPidDock .row, .stat-graph-row, #builderStatsDock .stat-graph ~ .row',
-  builderMovesPanel: '#builderMovesDock > .row, .move-row',
-  builderExtrasPanel: '.builder-extras-fields > .row, #builderExtrasDock > details',
-  builderCodesPanel: '.code-target-tabs, .generate-output-row, .output-tabs, #switchBoxConverter, .output-action-row, .builder-code-heading > *, #builderPhoneHexDisplay > span, #codeHelpInline',
-};
-
-const phoneBoxListFits = window.matchMedia('(min-width: 320px) and (min-height: 650px)');
 
 export function initDesktopBuilder() {
   const editor = document.getElementById('builderDesktopEditor');
@@ -40,6 +28,8 @@ export function initDesktopBuilder() {
   const message = document.getElementById('builderStepMessage');
   const guidance = document.getElementById('builderGuidanceDock');
   const nav = editor.querySelector('.builder-tabs');
+  const panelViewport = editor.querySelector('.builder-panels');
+  const scrollHint = document.getElementById('builderScrollHint');
   const extras = Array.from(document.querySelectorAll('#builderDetailsCard .contest-stats-section, #builderDetailsCard .ribbons-section'));
   for (const node of document.querySelectorAll('[data-builder-dock]')) {
     document.getElementById(node.dataset.builderDock).append(node);
@@ -101,32 +91,25 @@ export function initDesktopBuilder() {
   let active = 0;
   let attemptedStep = null;
   let highlightedFields = new Set();
-  const pageCount = document.getElementById('builderPhonePageCount');
-  const phonePager = createPhonePager(
-    editor.querySelector('.builder-panels'),
-    () => {
-      const panel = panels[active];
-      const items = panel.querySelectorAll(PHONE_PANEL_ITEMS[panel.id]);
-      if (panel.id !== 'builderCodesPanel') return items;
-      const boxList = panel.querySelector('.box-code-output-grid:has(.base64-box-row)');
-      if (!boxList) return items;
-      if (phoneBoxListFits.matches) return [...items, boxList];
-      const rows = boxList.querySelectorAll('.base64-box-row');
-      rows[0].setAttribute('data-phone-page-start', '');
-      return [...items, ...rows];
-    },
-    (index, total) => {
-      pageCount.hidden = total < 2;
-      pageCount.textContent = total > 1 ? `${index + 1} / ${total}` : '';
-      updateNavigation();
-      if (panels[active].id === 'builderCodesPanel') {
-        alignBase64PreviewGlyphs(document.getElementById('base64CodeDisplay'));
-      }
-    },
-  );
-  revealPhoneField = target => {
-    if (target) phonePager.refresh(target);
-  };
+  const codeDisplay = document.getElementById('base64CodeDisplay');
+  new ResizeObserver(() => alignBase64PreviewGlyphs(codeDisplay)).observe(codeDisplay);
+
+  let scrollHintFrame = 0;
+  function updateScrollHint() {
+    if (scrollHintFrame) return;
+    scrollHintFrame = requestAnimationFrame(() => {
+      scrollHintFrame = 0;
+      const { scrollHeight, clientHeight, scrollTop } = panelViewport;
+      const overflow = scrollHeight - clientHeight;
+      // Exclude the space taken by the hint when checking if the tab needs to scroll.
+      scrollHint.hidden = desktopQuery.matches || overflow <= scrollHint.offsetHeight + 1 || overflow - scrollTop <= 1;
+    });
+  }
+
+  const scrollHintObserver = new ResizeObserver(updateScrollHint);
+  scrollHintObserver.observe(panelViewport);
+  for (const panel of panels) scrollHintObserver.observe(panel);
+  panelViewport.addEventListener('scroll', updateScrollHint, { passive: true });
 
   function lastAvailableStep() {
     const firstBlocked = tabs.findIndex(tab => progress.blockers[tab.id]);
@@ -134,19 +117,15 @@ export function initDesktopBuilder() {
   }
 
   function updateNavigation() {
-    const mobile = !desktopQuery.matches;
     const last = lastAvailableStep();
     const needsReturn = active > last;
     const nextIndex = needsReturn ? last : active + 1;
-    const morePages = mobile && phonePager.canMove(1);
-
-    previous.hidden = active === 0 && !(mobile && phonePager.canMove(-1));
-    next.hidden = mobile && !morePages && nextIndex >= tabs.length;
-    footer.hidden = !mobile && nextIndex >= tabs.length;
-    next.textContent = morePages ? 'Next page' : nextIndex < tabs.length
+    previous.hidden = active === 0;
+    next.hidden = nextIndex >= tabs.length;
+    footer.hidden = nextIndex >= tabs.length;
+    next.textContent = nextIndex < tabs.length
       ? `${needsReturn ? 'Return to' : 'Continue to'} ${tabs[nextIndex].textContent}`
       : '';
-    if (!mobile) pageCount.hidden = true;
   }
 
   function updateRequiredHighlights() {
@@ -173,7 +152,7 @@ export function initDesktopBuilder() {
     const last = lastAvailableStep();
     if (last === 0 && active !== 0) {
       active = 0;
-      phonePager.reset();
+      panelViewport.scrollTop = 0;
     }
     const needsReturn = active > last;
 
@@ -192,12 +171,11 @@ export function initDesktopBuilder() {
     message.hidden = !instruction;
     updateNavigation();
     updateRequiredHighlights();
-    phonePager.schedule();
   };
 
   selectStep = (index, { focus = false, reveal = false } = {}) => {
     if (index < 0 || (!reveal && index > lastAvailableStep())) return;
-    if (active !== index) phonePager.reset();
+    if (active !== index) panelViewport.scrollTop = 0;
     active = index;
     syncProgress();
     if (focus) tabs[active].focus({ preventScroll: true });
@@ -217,19 +195,9 @@ export function initDesktopBuilder() {
     selectStep(destinations[event.key], { focus: true });
   });
   previous.addEventListener('click', () => {
-    if (!desktopQuery.matches && phonePager.canMove(-1)) {
-      previous.focus({ preventScroll: true });
-      phonePager.move(-1);
-      return;
-    }
     selectStep(Math.min(active - 1, lastAvailableStep()), { focus: true });
   });
   next.addEventListener('click', () => {
-    if (!desktopQuery.matches && phonePager.canMove(1)) {
-      next.focus({ preventScroll: true });
-      phonePager.move(1);
-      return;
-    }
     const last = lastAvailableStep();
     if (active < last) {
       selectStep(active + 1, { focus: true });
@@ -237,11 +205,10 @@ export function initDesktopBuilder() {
     }
 
     if (!progress.blockers[tabs[last].id]) return;
-    active = last;
-    attemptedStep = tabs[active].id;
-    syncProgress();
+    attemptedStep = tabs[last].id;
+    selectStep(last);
     const field = highlightedFields.values().next().value;
-    if (!desktopQuery.matches && field) phonePager.refresh(field);
+    showPhoneBuilderField(field, 'nearest');
     field?.focus({ preventScroll: true });
   });
 
@@ -289,12 +256,12 @@ export function revealDesktopBuilderField(field) {
   if (!panel) return false;
   const panels = Array.from(panel.parentElement.children);
   selectStep?.(panels.indexOf(panel), { reveal: true });
-  if (!desktopQuery.matches) revealPhoneField?.(field);
+  showPhoneBuilderField(field, 'nearest');
   return true;
 }
 
-export function showPhoneBuilderField(field) {
-  if (!desktopQuery.matches) revealPhoneField?.(field);
+export function showPhoneBuilderField(field, block = 'start') {
+  if (!desktopQuery.matches) field?.scrollIntoView({ block, inline: 'nearest' });
 }
 
 export function showDesktopBuilderCodes() {

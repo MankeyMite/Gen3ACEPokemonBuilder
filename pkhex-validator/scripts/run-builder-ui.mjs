@@ -605,26 +605,88 @@ try {
     return {
       visible: generate.width > 0 && status.width > 0,
       inline: status.left >= generate.right && Math.abs(status.top - generate.top) < 12,
+      scrollHintHidden: !document.querySelector('#builderScrollHint').getClientRects().length,
     };
   })()`);
-  if (!desktopLayout.visible || !desktopLayout.inline) {
+  if (!desktopLayout.visible || !desktopLayout.inline || !desktopLayout.scrollHintHidden) {
     throw new Error(`Unexpected desktop verification layout: ${JSON.stringify(desktopLayout)}`);
   }
 
-  await client.send('Emulation.setDeviceMetricsOverride', phoneMetrics);
-  await waitFor(client, "document.body.classList.contains('builder-mobile')");
-  const mobileLayout = await evaluate(client, `(() => {
-    document.querySelector('#builderCodesPanel .output-tabs .tab-btn.active').click();
-    const status = document.querySelector('#pkhexVerificationStatus');
-    const bounds = status.getBoundingClientRect();
-    return {
-      visibleInDock: status.parentElement.id === 'builderPhoneVerificationDock' && bounds.width > 0 && bounds.height > 0,
-      noHorizontalOverflow: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    };
-  })()`);
-  if (!mobileLayout.visibleInDock || !mobileLayout.noHorizontalOverflow) {
-    throw new Error(`Unexpected mobile layout: ${JSON.stringify(mobileLayout)}`);
+  const mobileLayouts = [];
+  for (const [width, height] of [[320, 600], [360, 700], [390, 844], [430, 900]]) {
+    await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width, height });
+    await waitFor(client, "document.body.classList.contains('builder-mobile')");
+    const layout = await evaluate(client, `(async () => {
+      const panel = document.querySelector('#builderCodesPanel');
+      const viewport = panel.parentElement;
+      const settleLayout = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const visible = selector => Boolean(document.querySelector(selector)?.getClientRects().length);
+      const inViewport = element => {
+        const bounds = element.getBoundingClientRect();
+        const region = viewport.getBoundingClientRect();
+        return bounds.height > 0 && bounds.top >= region.top - 1 && bounds.bottom <= region.bottom + 1;
+      };
+      panel.querySelector('[data-tab="base64"]').click();
+      if (${width === 360}) document.querySelector('#generateBtn').click();
+      await settleLayout();
+      const boxRows = [...panel.querySelectorAll('.base64-box-row')];
+      const allBoxRowsInView = boxRows.every(inViewport);
+      const boxListOverflow = Math.round(boxRows.at(-1).getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom);
+      const noHorizontalOverflow = viewport.scrollWidth <= viewport.clientWidth &&
+        document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+      const controlsVisible = ['#generateBtn', '#copyBase64Btn', '#copyHexBtn', '#exportPk3Btn', '#codeTargetSwitch']
+        .every(visible);
+      viewport.scrollTop = viewport.scrollHeight;
+      await settleLayout();
+      const exportReachable = inViewport(document.querySelector('#exportPk3Btn'));
+      const scrollHintHiddenAtBottom = !visible('#builderScrollHint');
+      viewport.scrollTop = 0;
+      await settleLayout();
+      const scrollHintMatchesOverflow = visible('#builderScrollHint') === (viewport.scrollHeight > viewport.clientHeight + 1);
+      panel.querySelector('[data-tab="hex"]').click();
+      const hexDisplay = document.querySelector('#builderPhoneHexDisplay');
+      const hexVisible = hexDisplay.textContent.length > 100 && inViewport(hexDisplay.firstElementChild) &&
+        !visible('#base64CodeDisplay');
+      const tabNavigationVisible = visible('#builderTabCodes') && document.querySelector('#builderNextStep').hidden;
+      panel.querySelector('[data-tab="base64"]').click();
+      return {
+        boxRows: boxRows.length,
+        allBoxRowsInView,
+        boxListOverflow,
+        noHorizontalOverflow,
+        controlsVisible,
+        exportReachable,
+        scrollHintHiddenAtBottom,
+        scrollHintMatchesOverflow,
+        hexVisible,
+        tabNavigationVisible,
+        visibleInDock: visible('#builderPhoneVerificationDock #pkhexVerificationStatus'),
+        paginated: Boolean(panel.querySelector('[data-phone-page-item], [data-phone-offscreen]')),
+      };
+    })()`);
+    if (layout.boxRows < 12 || (width >= 360 && !layout.allBoxRowsInView) || !layout.noHorizontalOverflow ||
+        !layout.controlsVisible || !layout.exportReachable || !layout.scrollHintHiddenAtBottom ||
+        !layout.scrollHintMatchesOverflow || !layout.hexVisible || !layout.tabNavigationVisible ||
+        !layout.visibleInDock || layout.paginated) {
+      throw new Error(`Unexpected mobile Codes layout at ${width} × ${height}: ${JSON.stringify(layout)}`);
+    }
+    mobileLayouts.push({ width, height, ...layout });
   }
+
+  await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 600 });
+  const phoneStepNavigation = await evaluate(client, `(() => {
+    const codes = document.querySelector('#builderTabCodes');
+    document.querySelector('#builderTabPid').click();
+    const pidPanel = document.querySelector('#builderPidPanel');
+    const viewport = pidPanel.parentElement;
+    const fullStatsPanel = !pidPanel.hidden && viewport.scrollHeight > viewport.clientHeight &&
+      document.querySelector('#statGraph').offsetHeight > 0 && !pidPanel.querySelector('[data-phone-offscreen]');
+    document.querySelector('#builderNextStep').click();
+    const advancedToMoves = !document.querySelector('#builderMovesPanel').hidden;
+    codes.click();
+    return fullStatsPanel && advancedToMoves && viewport.scrollTop === 0;
+  })()`);
+  if (!phoneStepNavigation) throw new Error('Phone editor tabs must scroll and Continue must advance to the next tab.');
 
   await client.send('Emulation.setDeviceMetricsOverride', desktopMetrics);
   await waitFor(client, "document.body.classList.contains('builder-desktop')");
@@ -781,7 +843,7 @@ try {
     checksumReport,
     switchEnvironment,
     desktopLayout,
-    mobileLayout,
+    mobileLayouts,
     rebuiltResultBytesPath: rebuiltState,
     staleRequestDiscarded: true,
   }, null, 2));

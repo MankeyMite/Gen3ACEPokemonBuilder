@@ -2575,6 +2575,7 @@
             <div id="builderCodesDock"></div>
           </section>
         </div>
+        <p id="builderScrollHint" class="builder-scroll-hint" hidden>Scroll for more <span aria-hidden="true">↓</span></p>
         <div id="builderPhoneVerificationDock"></div>
         <div class="builder-step-footer">
           <button id="builderPreviousStep" type="button" hidden>Back</button>
@@ -2584,7 +2585,6 @@
               Start by choosing the Pokémon you want to create.
             </p>
           </div>
-          <span id="builderPhonePageCount" aria-live="polite" hidden></span>
           <button id="builderNextStep" type="button" disabled>Continue to Trainer</button>
         </div>
         <dialog id="builderPhoneDetails" class="builder-phone-sheet" aria-labelledby="builderPhoneDetailsTitle">
@@ -3332,7 +3332,6 @@
 
       <!-- Tab content -->
       <div class="builder-output-workspace">
-      <div id="builderMobileOutputActionsDock"></div>
       <div class="tab-content active" data-tab-content="base64">
         <div id="switchBoxConverter" class="switch-box-converter" data-builder-dock="builderCodeToolsDock" hidden>
           <span>Only if Switch refuses a box name:</span>
@@ -3383,7 +3382,7 @@
             </label>
           </div>
         </div>
-        <div class="box-code-output-grid" data-phone-page-alone>
+        <div class="box-code-output-grid">
           <div class="box-code-output-main">
             <div class="base64-output-wrap">
               <textarea id="base64Output" spellcheck="false" readonly hidden aria-hidden="true"></textarea>
@@ -3397,6 +3396,7 @@
         <textarea id="hexOutput" rows="15" spellcheck="false" aria-label="Generated Hex code"></textarea>
         <pre id="builderPhoneHexDisplay" aria-label="Generated Hex code"><span>Generate a code to see its hex here.</span></pre>
       </div>
+      <div id="builderMobileOutputActionsDock"></div>
       <div class="builder-code-sidebar">
       <div class="builder-output-actions">
       <div class="row two output-action-row">

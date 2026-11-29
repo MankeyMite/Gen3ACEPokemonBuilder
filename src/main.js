@@ -14181,8 +14181,8 @@ function setBase64OutputText(text) {
 
 function getPhoneCodeStart() {
   return document.querySelector('[data-tab-content="hex"].active')
-    ? $('#builderPhoneHexDisplay > span')
-    : $('#base64CodeDisplay .base64-box-row') || $('#base64CodeDisplay');
+    ? $('#builderPhoneHexDisplay')
+    : $('#base64CodeDisplay');
 }
 
 function renderBase64CodeDisplay(text) {

@@ -63,7 +63,6 @@ export function createPhonePager(viewport, getItems, onPageChange) {
       item.setAttribute('data-phone-page-item', '');
       item.setAttribute('data-phone-offscreen', '');
     }
-    viewport.setAttribute('data-phone-paged', '');
     viewport.removeAttribute('data-phone-measuring');
 
     pages = [];
@@ -71,8 +70,7 @@ export function createPhonePager(viewport, getItems, onPageChange) {
     for (const item of items) {
       item.removeAttribute('data-phone-offscreen');
       const standalone = item.hasAttribute('data-phone-page-alone');
-      const startsPage = standalone || item.hasAttribute('data-phone-page-start');
-      if (page.length && (startsPage || viewport.scrollHeight > viewport.clientHeight + 1)) {
+      if (page.length && (standalone || viewport.scrollHeight > viewport.clientHeight + 1)) {
         for (const previous of page) previous.setAttribute('data-phone-offscreen', '');
         pages.push(page);
         page = [];
