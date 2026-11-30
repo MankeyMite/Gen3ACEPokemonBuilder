@@ -30,6 +30,14 @@ export function initDesktopBuilder() {
   const nav = editor.querySelector('.builder-tabs');
   const panelViewport = editor.querySelector('.builder-panels');
   const scrollHint = document.getElementById('builderScrollHint');
+  const statsHeading = document.getElementById('builderStatsHeading');
+  const headerActions = document.querySelector('.builder-header-actions');
+  const header = headerActions.parentElement;
+  const phoneDiscoveryActions = document.getElementById('builderPhoneDiscoveryActions');
+  const importButton = document.getElementById('openImportBtn');
+  const legalModeLabel = headerActions.querySelector('.legal-mode-label');
+  const desktopImportLabel = importButton.textContent;
+  const desktopLegalModeLabel = legalModeLabel.textContent;
   const extras = Array.from(document.querySelectorAll('#builderDetailsCard .contest-stats-section, #builderDetailsCard .ribbons-section'));
   for (const node of document.querySelectorAll('[data-builder-dock]')) {
     document.getElementById(node.dataset.builderDock).append(node);
@@ -42,20 +50,19 @@ export function initDesktopBuilder() {
   const guideDock = document.getElementById('builderGuideDock');
   const phoneGuideDock = document.getElementById('builderPhoneGuideDock');
   const guide = guideDock.querySelector('.how-it-works-card');
-  let detailItems = '';
   let restoreDetails;
   const detailsPager = connectPhonePageControls(
     detailsContent,
-    () => detailsContent.querySelectorAll(detailItems),
+    () => detailsContent.querySelectorAll('.contest-stat-fields :is(.row, #contestSheenStatus)'),
     document.getElementById('builderPhoneDetailsPages'),
   );
-  function openDetails(title, content, items) {
+  function openDetails(title, content) {
     const position = document.createComment('phone details');
     content.before(position);
     detailsTitle.textContent = title;
-    detailItems = items;
     detailsContent.append(content);
     detailsDialog.showModal();
+    detailsContent.scrollTop = 0;
     restoreDetails = () => position.replaceWith(content);
     detailsPager.reset();
   }
@@ -68,7 +75,7 @@ export function initDesktopBuilder() {
     summary.addEventListener('click', event => {
       if (desktopQuery.matches) return;
       event.preventDefault();
-      openDetails(summary.textContent.trim(), disclosure.querySelector(':scope > div'), 'h4, .row, #contestSheenStatus');
+      openDetails(summary.textContent.trim(), disclosure.querySelector(':scope > div'));
     });
   }
 
@@ -89,6 +96,7 @@ export function initDesktopBuilder() {
   const ivHelp = ivHeading.querySelector('.inline-tooltip');
   const evHelp = evHeading.querySelector('.inline-tooltip');
   let active = 0;
+  let phoneEncounterDetails = false;
   let attemptedStep = null;
   let highlightedFields = new Set();
   const codeDisplay = document.getElementById('base64CodeDisplay');
@@ -103,6 +111,7 @@ export function initDesktopBuilder() {
       const overflow = scrollHeight - clientHeight;
       // Exclude the space taken by the hint when checking if the tab needs to scroll.
       scrollHint.hidden = desktopQuery.matches || overflow <= scrollHint.offsetHeight + 1 || overflow - scrollTop <= 1;
+      if (isPhoneHatchedPid()) updateNavigation();
     });
   }
 
@@ -116,16 +125,36 @@ export function initDesktopBuilder() {
     return firstBlocked < 0 ? tabs.length - 1 : firstBlocked;
   }
 
+  const isPhoneSetup = () => !desktopQuery.matches && !phoneEncounterDetails;
+  const isPhoneHatchedPid = () => !desktopQuery.matches && progress.encounterMode === 'hatched' &&
+    tabs[active].id === 'builderTabPid';
+
+  function shouldContinueToStats(last) {
+    return isPhoneHatchedPid() && active < last &&
+      statsHeading.getBoundingClientRect().bottom > panelViewport.getBoundingClientRect().bottom + 1;
+  }
+
   function updateNavigation() {
+    if (isPhoneSetup()) {
+      previous.hidden = true;
+      next.hidden = !progress.originReady;
+      footer.hidden = false;
+      next.textContent = 'Continue to Encounter Details';
+      return;
+    }
+
     const last = lastAvailableStep();
     const needsReturn = active > last;
     const nextIndex = needsReturn ? last : active + 1;
-    previous.hidden = active === 0;
+    previous.hidden = active === 0 && desktopQuery.matches;
+    const backLabel = active === 0 && !desktopQuery.matches ? 'Change encounter' : 'Back';
+    if (previous.textContent !== backLabel) previous.textContent = backLabel;
     next.hidden = nextIndex >= tabs.length;
     footer.hidden = nextIndex >= tabs.length;
-    next.textContent = nextIndex < tabs.length
-      ? `${needsReturn ? 'Return to' : 'Continue to'} ${tabs[nextIndex].textContent}`
+    const label = shouldContinueToStats(last) ? 'Continue to Stats'
+      : nextIndex < tabs.length ? `${needsReturn ? 'Return to' : 'Continue to'} ${tabs[nextIndex].textContent}`
       : '';
+    if (next.textContent !== label) next.textContent = label;
   }
 
   function updateRequiredHighlights() {
@@ -150,6 +179,8 @@ export function initDesktopBuilder() {
 
   syncProgress = () => {
     const last = lastAvailableStep();
+    if (!progress.originReady) phoneEncounterDetails = false;
+    editor.classList.toggle('phone-encounter-details', phoneEncounterDetails);
     if (last === 0 && active !== 0) {
       active = 0;
       panelViewport.scrollTop = 0;
@@ -166,18 +197,23 @@ export function initDesktopBuilder() {
 
     const blocker = progress.blockers[tabs[needsReturn ? last : active].id];
     const instruction = active !== 0 || attemptedStep ? blocker?.message || '' : '';
-    guidance.hidden = active !== 0 || Boolean(instruction);
+    guidance.hidden = active !== 0 || Boolean(instruction) || (!desktopQuery.matches && phoneEncounterDetails);
     if (message.textContent !== instruction) message.textContent = instruction;
     message.hidden = !instruction;
     updateNavigation();
     updateRequiredHighlights();
   };
 
-  selectStep = (index, { focus = false, reveal = false } = {}) => {
+  selectStep = (index, { focus = false, reveal = false, encounterDetails = phoneEncounterDetails } = {}) => {
     if (index < 0 || (!reveal && index > lastAvailableStep())) return;
-    if (active !== index) panelViewport.scrollTop = 0;
+    const resetScroll = active !== index || phoneEncounterDetails !== encounterDetails;
     active = index;
+    phoneEncounterDetails = encounterDetails || index > 0;
     syncProgress();
+    if (resetScroll) {
+      panelViewport.scrollTop = 0;
+      if (isPhoneHatchedPid()) updateNavigation();
+    }
     if (focus) tabs[active].focus({ preventScroll: true });
   };
 
@@ -195,10 +231,26 @@ export function initDesktopBuilder() {
     selectStep(destinations[event.key], { focus: true });
   });
   previous.addEventListener('click', () => {
+    if (!desktopQuery.matches && active === 0) {
+      selectStep(0, { encounterDetails: false });
+      next.focus({ preventScroll: true });
+      return;
+    }
     selectStep(Math.min(active - 1, lastAvailableStep()), { focus: true });
   });
   next.addEventListener('click', () => {
+    if (isPhoneSetup()) {
+      if (progress.originReady) selectStep(0, { focus: true, encounterDetails: true });
+      return;
+    }
+
     const last = lastAvailableStep();
+    if (shouldContinueToStats(last)) {
+      showPhoneBuilderField(statsHeading);
+      statsHeading.focus({ preventScroll: true });
+      updateNavigation();
+      return;
+    }
     if (active < last) {
       selectStep(active + 1, { focus: true });
       return;
@@ -220,6 +272,9 @@ export function initDesktopBuilder() {
 
   function setLayout() {
     const desktop = desktopQuery.matches;
+    (desktop ? header : phoneDiscoveryActions).append(headerActions);
+    importButton.textContent = desktop ? desktopImportLabel : 'Import';
+    legalModeLabel.textContent = desktop ? desktopLegalModeLabel : 'Legal';
     if (desktop) {
       if (detailsDialog.open) detailsDialog.close();
       searchPosition.after(searchControls);
@@ -229,6 +284,9 @@ export function initDesktopBuilder() {
       ivHeading.append(randomizeIvs, ivHelp);
       evHeading.append(evHelp);
     } else {
+      if (document.querySelector('#importOverlay [data-import-tab="scan"].active')) {
+        document.querySelector('#importOverlay [data-import-tab="smogon"]').click();
+      }
       mobileSearchDock.append(searchControls);
       mobileOutputActionsDock.append(outputActions);
       phoneVerificationDock.append(verificationStatus);
@@ -251,12 +309,12 @@ export function setDesktopBuilderProgress(state) {
   queueBuilderPreview();
 }
 
-export function revealDesktopBuilderField(field) {
+export function revealDesktopBuilderField(field, { block = 'nearest' } = {}) {
   const panel = field.closest('.builder-panel');
   if (!panel) return false;
   const panels = Array.from(panel.parentElement.children);
-  selectStep?.(panels.indexOf(panel), { reveal: true });
-  showPhoneBuilderField(field, 'nearest');
+  selectStep?.(panels.indexOf(panel), { reveal: true, encounterDetails: !field.closest('#builderSelectionDock') });
+  showPhoneBuilderField(field, block);
   return true;
 }
 

@@ -2419,7 +2419,7 @@
           <div class="legal-mode-control" title="Legal mode keeps legality locks enabled. Turn it off to unlock all fields for advanced customization.">
             <span class="legal-mode-label">Legal mode:</span>
             <input type="checkbox" id="manualOverride" hidden />
-            <button id="legalModeToggle" type="button" class="legal-mode-toggle is-on" aria-pressed="true">On</button>
+            <button id="legalModeToggle" type="button" class="legal-mode-toggle is-on" aria-label="Legal mode" aria-pressed="true">On</button>
           </div>
         </div>
       </div>
@@ -2486,6 +2486,7 @@
                         </div>
                       </fieldset>
                     </details>
+                    <div id="builderPhoneDiscoveryActions"></div>
                   </div>
                 </div>
 
@@ -2500,7 +2501,7 @@
                 </div>
 
                 <div class="row builder-exact-row" id="setupOriginGameRow" hidden>
-                  <label for="setupOriginGame">Game</label>
+                  <label for="setupOriginGame">Which game is it from?</label>
                   <select id="setupOriginGame"></select>
                 </div>
 
@@ -2557,7 +2558,7 @@
             </div>
             <div class="builder-stat-editor">
               <div class="builder-stat-heading">
-                <h3><span class="stat-graph-desktop-heading">Individual &amp; effort values</span><span class="stat-graph-phone-heading">Stats</span></h3>
+                <h3 id="builderStatsHeading" tabindex="-1"><span class="stat-graph-desktop-heading">Individual &amp; effort values</span><span class="stat-graph-phone-heading">Stats</span></h3>
                 <div id="phoneStatActions" class="stat-graph-actions" role="group" aria-label="Stat controls"></div>
               </div>
               <div id="builderStatsDock"></div>
@@ -3101,7 +3102,7 @@
       <details class="contest-stats-section" data-builder-dock="builderExtrasDock">
         <summary style="cursor: pointer; font-weight: bold; margin: 1rem 0 0.5rem 0;">Contest Stats</summary>
 
-        <div style="padding-left: 1rem;">
+        <div class="contest-stat-fields" style="padding-left: 1rem;">
           <div class="row">
             <label for="contestCool">Coolness</label>
             <input id="contestCool" type="number" min="0" max="255" value="0" />
@@ -3146,12 +3147,12 @@
       <details class="ribbons-section" data-builder-dock="builderExtrasDock">
         <summary style="cursor: pointer; font-weight: bold; margin: 1rem 0 0.5rem 0;">Ribbons</summary>
 
-        <div style="padding-left: 1rem;">
-          <div style="margin-bottom: 1rem;">
+        <div class="ribbon-fields">
+          <div class="ribbon-contest-fields">
             <h4 style="margin: 0.5rem 0; font-size: 0.9rem; color: var(--muted);">Contest Ribbons</h4>
 
             <div class="row">
-              <label for="ribbonCool">Cool Ribbon</label>
+              <label for="ribbonCool">Cool<span class="ribbon-label-suffix"> Ribbon</span></label>
               <select id="ribbonCool">
                 <option value="0">None</option>
                 <option value="1">Normal</option>
@@ -3162,7 +3163,7 @@
             </div>
 
             <div class="row">
-              <label for="ribbonBeauty">Beauty Ribbon</label>
+              <label for="ribbonBeauty">Beauty<span class="ribbon-label-suffix"> Ribbon</span></label>
               <select id="ribbonBeauty">
                 <option value="0">None</option>
                 <option value="1">Normal</option>
@@ -3173,7 +3174,7 @@
             </div>
 
             <div class="row">
-              <label for="ribbonCute">Cute Ribbon</label>
+              <label for="ribbonCute">Cute<span class="ribbon-label-suffix"> Ribbon</span></label>
               <select id="ribbonCute">
                 <option value="0">None</option>
                 <option value="1">Normal</option>
@@ -3184,7 +3185,7 @@
             </div>
 
             <div class="row">
-              <label for="ribbonSmart">Smart Ribbon</label>
+              <label for="ribbonSmart">Smart<span class="ribbon-label-suffix"> Ribbon</span></label>
               <select id="ribbonSmart">
                 <option value="0">None</option>
                 <option value="1">Normal</option>
@@ -3195,7 +3196,7 @@
             </div>
 
             <div class="row">
-              <label for="ribbonTough">Tough Ribbon</label>
+              <label for="ribbonTough">Tough<span class="ribbon-label-suffix"> Ribbon</span></label>
               <select id="ribbonTough">
                 <option value="0">None</option>
                 <option value="1">Normal</option>
@@ -3206,7 +3207,7 @@
             </div>
           </div>
 
-          <div style="margin-bottom: 1rem;">
+          <div class="ribbon-event-fields">
             <h4 style="margin: 0.5rem 0; font-size: 0.9rem; color: var(--muted);">Battle/Event Ribbons</h4>
 
             <div class="row">
@@ -3792,9 +3793,9 @@ Trailing = padding is restored automatically.</pre>
             </div>
           </div>
 
-          <div id="pidFinderResults" class="pid-finder-results-section" data-phone-page-alone>
-            <div id="pfResultCount" class="pid-finder-result-count"></div>
-            <div class="pid-finder-results-scroll" data-phone-page-scroll role="region" aria-label="PID search results" tabindex="0">
+          <div id="pidFinderResults" class="pid-finder-results-section">
+            <div id="pfResultCount" class="pid-finder-result-count" aria-live="polite"></div>
+            <div class="pid-finder-results-scroll" role="region" aria-label="PID search results" tabindex="0">
               <table class="pid-finder-table">
                 <thead>
                   <tr>
@@ -3822,14 +3823,9 @@ Trailing = padding is restored automatically.</pre>
           </div>
 
           <div class="pid-finder-footer">
-            <nav id="pidFinderPhonePages" class="builder-phone-pages" aria-label="PID finder pages" data-single-page>
-              <button type="button" data-page-back>Previous</button>
-              <span data-page-count aria-live="polite"></span>
-              <button type="button" data-page-next>Next</button>
-            </nav>
             <div id="pidFinderMobileSearchDock"></div>
             <span id="pfPendingStatus" role="status">Choose settings, then search for a legal PID.</span>
-            <div>
+            <div class="pid-finder-confirm-actions">
               <button id="pfCancel" type="button" class="pid-finder-secondary">Cancel</button>
               <button id="pfConfirm" type="button" disabled>Confirm</button>
             </div>

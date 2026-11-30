@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const mainSource = await readFile(new URL('./main.js', import.meta.url), 'utf8');
 
-assert.match(html, /id="setupOriginGameRow" hidden>[\s\S]*?<label for="setupOriginGame">Game<\/label>[\s\S]*?id="setupOriginGame"/);
+assert.match(html, /id="setupOriginGameRow" hidden>[\s\S]*?<label for="setupOriginGame">Which game is it from\?<\/label>[\s\S]*?id="setupOriginGame"/);
 assert.match(html, /body\.encounter-hatched #setupOriginGameRow,[\s\S]*?body\.encounter-wild #setupOriginGameRow/);
 assert.match(html, /body\.encounter-hatched #originGameDetailRow,[\s\S]*?body\.encounter-wild #originGameDetailRow/);
 

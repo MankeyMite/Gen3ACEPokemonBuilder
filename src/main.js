@@ -129,7 +129,6 @@ import {
   showDesktopBuilderCodes,
   showPhoneBuilderField,
 } from './builderDesktop.js';
-import { connectPhonePageControls } from './builderPhonePages.js';
 
 const $ = sel => document.querySelector(sel);
 
@@ -4683,6 +4682,7 @@ function boot(){
     });
     setDesktopBuilderProgress({
       originReady: hasResolvedOrigin,
+      encounterMode: currentEncounterMode,
       blockers: {
         builderTabEncounter: hasResolvedOrigin ? null : getDesktopEncounterBlocker(),
         builderTabTrainer: isImported ? null : missingTrainerFields.length
@@ -11768,20 +11768,11 @@ function initPidFinder() {
   const rngPresetBtn = document.getElementById('pfRngPreset');
   const rngStatusBadge = document.getElementById('pfRngStatusBadge');
   const manipFrameHeader = document.getElementById('pfManipFrameHeader');
-  const finderPages = document.getElementById('pidFinderScroll');
+  const finderScroll = document.getElementById('pidFinderScroll');
   const resultsSection = document.getElementById('pidFinderResults');
   const resultsScroll = resultsSection.querySelector('.pid-finder-results-scroll');
-  const phoneFinderNavigation = document.getElementById('pidFinderPhonePages');
-  const phoneFinderBack = phoneFinderNavigation.querySelector('[data-page-back]');
-  const phonePidPager = connectPhonePageControls(
-    finderPages,
-    () => finderPages.querySelectorAll('#pidFinderSummary, .pid-shiny-panel, .pid-finder-identity-grid, #pfHatchedNotice, .pid-finder-filters > div, #pfRngManipulation, .pid-finder-iv-section, #pidFinderResults:has(#pfResultCount:not(:empty))'),
-    phoneFinderNavigation,
-    () => {
-      const showingResults = resultsSection.matches('[data-phone-page-item]:not([data-phone-offscreen])');
-      phoneFinderBack.textContent = showingResults ? 'Back to settings' : 'Previous';
-    },
-  );
+  const ivRanges = overlay.querySelector('.pid-finder-iv-ranges');
+  const isPhonePidFinder = () => document.body.classList.contains('builder-mobile');
   let pendingPidFinderResult = null;
   let pendingPidFinderRow = null;
   let hasClickedSearch = false;
@@ -11789,6 +11780,7 @@ function initPidFinder() {
   let modalOriginalOriginGame = '';
   let activeRngWindow = null;
   let activeSearchMetLocationId = null;
+  let activePhoneSearch = false;
 
   if (!btn || !overlay) return;
 
@@ -12043,9 +12035,10 @@ function initPidFinder() {
         }
       }
     } else {
-      resetPendingResult(wantsShiny && !hasShinyStrategy
+      resetPendingResult();
+      if (pendingStatus) pendingStatus.textContent = wantsShiny && !hasShinyStrategy
         ? 'Choose Auto-Set SID or Keep SID before searching.'
-        : `Search and select a legal ${wantsShiny ? 'shiny ' : 'non-shiny '}PID, then confirm your changes.`);
+        : isPhonePidFinder() ? '' : `Search and select a legal ${wantsShiny ? 'shiny ' : 'non-shiny '}PID, then confirm your changes.`;
       if (searchBtn) searchBtn.disabled = Boolean(wantsShiny && !hasShinyStrategy);
     }
   }
@@ -12110,6 +12103,7 @@ function initPidFinder() {
     });
   }
   wantShinyCheckbox?.addEventListener('change', () => {
+    resetPhoneSearch();
     const defaultSidMode = wantShinyCheckbox.checked
       ? getDefaultShinySidMode(currentEncounterMode)
       : '';
@@ -12121,11 +12115,13 @@ function initPidFinder() {
   for (const radio of [keepSidRadio, autoSidRadio]) {
     radio?.addEventListener('change', () => {
       if (radio.checked) {
+        resetPhoneSearch();
         setMinimumIvDefaults(radio === keepSidRadio ? 15 : 20);
         syncShinyModeUi({ generateHatched: true });
       }
     });
   }
+  ivRanges.addEventListener('input', resetPhoneSearch);
   pfPidInput?.addEventListener('input', () => {
     if (currentEncounterMode !== 'hatched') return;
     const valid = hasValidPidText(pfPidInput.value);
@@ -12616,6 +12612,7 @@ function initPidFinder() {
     stopBtn.disabled   = true;
     pfAllResults = [];
     activeRngWindow = null;
+    activePhoneSearch = false;
     if (manipFrameHeader) manipFrameHeader.hidden = true;
 
     try { updateBerryFixOtPreferenceUi(); } catch (e) {}
@@ -12623,8 +12620,8 @@ function initPidFinder() {
 
     overlay.scrollTop = 0;
     overlay.classList.add('open');
-    phonePidPager.reset();
-    if (document.body.classList.contains('builder-mobile')) {
+    finderScroll.scrollTop = 0;
+    if (isPhonePidFinder()) {
       document.getElementById('pidFinderClose').focus({ preventScroll: true });
     }
   }
@@ -12633,8 +12630,15 @@ function initPidFinder() {
     searchBtn.classList.remove('is-search-required');
     setConfirmNextStep(false);
     overlay.classList.remove('open');
-    stopSearch();
-    if (document.body.classList.contains('builder-mobile')) btn.focus({ preventScroll: true });
+    stopSearch({ showPartialResults: false });
+    if (!isPhonePidFinder()) return;
+    if (modalConfirmed) {
+      const statsHeading = document.getElementById('builderStatsHeading');
+      revealDesktopBuilderField(statsHeading, { block: 'start' });
+      statsHeading.focus({ preventScroll: true });
+    } else {
+      btn.focus({ preventScroll: true });
+    }
   }
 
   function cancelModal() {
@@ -12672,18 +12676,22 @@ function initPidFinder() {
 
   /* â”€â”€ Stop running workers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-  function stopSearch() {
+  function stopSearch({ showPartialResults = true } = {}) {
     pfWorkers.forEach(w => { try { w.postMessage({ stop: true }); } catch (_) {} });
     pfWorkers.forEach(w => { try { w.terminate(); } catch (_) {} });
     pfWorkers = [];
+    searchBtn.disabled = false;
+    stopBtn.disabled = true;
+    if (!showPartialResults) {
+      pfWorkerSnapshots = [];
+      return;
+    }
     // Merge whatever snapshots we have from the workers so far
     pfAllResults = [];
     for (const snap of pfWorkerSnapshots) {
       if (snap) pfAllResults.push(...snap);
     }
     displayResults();
-    searchBtn.disabled = false;
-    stopBtn.disabled   = true;
     progressText.textContent = pfAllResults.length ? 'Stopped (partial)' : 'Stopped';
     if (overlay.classList.contains('open') && pendingStatus) {
       pendingStatus.textContent = pfAllResults.length
@@ -12691,21 +12699,33 @@ function initPidFinder() {
         : 'Search stopped before any matching PIDs were found.';
     }
   }
-  stopBtn.addEventListener('click', stopSearch);
+  stopBtn.addEventListener('click', () => stopSearch());
+
+  function resetPhoneSearch() {
+    if (!isPhonePidFinder() || !hasClickedSearch) return;
+    hasClickedSearch = false;
+    stopSearch({ showPartialResults: false });
+    resetPendingResult();
+    if (pendingStatus) pendingStatus.textContent = '';
+    progressFill.style.width = '0%';
+    progressText.textContent = 'Ready';
+  }
 
   /* â”€â”€ Start search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   searchBtn.addEventListener('click', () => {
+    const phoneSearch = isPhonePidFinder();
     if (!hasClickedSearch) {
       hasClickedSearch = true;
       searchBtn.classList.remove('is-search-required');
       if (confirmBtn) confirmBtn.disabled = true;
     }
     const speciesId      = Number($('#species').value) || 0;
-    const nature         = Number(document.getElementById('pfNature')?.value ?? $('#nature').value ?? 0);
+    const natureValue    = (phoneSearch ? $('#nature') : $('#pfNature')).value;
+    const nature         = natureValue === '' ? -1 : Number(natureValue);
     let   ability        = Number(document.getElementById('pfAbility').value);
     const pidParityPreference = getPidParityPreferenceForPidFinder(speciesId);
-    const pfGenderVal    = document.getElementById('pfGender').value;
+    const pfGenderVal    = (phoneSearch ? $('#gender') : $('#pfGender')).value;
     const genderThreshold = getGenderThreshold(speciesId);
     const tid = Number(document.getElementById('pfTid').value) & 0xFFFF;
     const sid = Number(document.getElementById('pfSid').value) & 0xFFFF;
@@ -12738,9 +12758,8 @@ function initPidFinder() {
       document.getElementById('pfMethod4').checked
     ];
     if (!methods[0] && !methods[1] && !methods[2]) { alert('Select at least one method.'); return; }
-    const rngWindow = readRngWindow();
+    const rngWindow = phoneSearch ? null : readRngWindow();
     if (rngWindow === false) return;
-    activeRngWindow = rngWindow;
 
     // For CXD mode, warn the user if TID/SID is not a valid GameCube RNG pair.
     // An invalid TID/SID will produce no results (or only results that are
@@ -12764,6 +12783,8 @@ function initPidFinder() {
     }
 
     // Reset UI
+    activeRngWindow = rngWindow;
+    activePhoneSearch = phoneSearch;
     pendingPidFinderResult = null;
     pendingPidFinderRow?.classList.remove('is-selected');
     pendingPidFinderRow = null;
@@ -12839,6 +12860,7 @@ function initPidFinder() {
       pfWorkers.push(worker);
 
       worker.onmessage = function (msg) {
+        if (!pfWorkers.includes(worker)) return;
         const d = msg.data;
         if (d.type === 'progress') {
           progressArr[i] = d.done / d.total;
@@ -12862,7 +12884,7 @@ function initPidFinder() {
             searchBtn.disabled = false;
             stopBtn.disabled   = true;
             progressText.textContent = 'Done';
-            if (pendingStatus) pendingStatus.textContent = pfAllResults.length
+            if (pendingStatus) pendingStatus.textContent = isPhonePidFinder() ? '' : pfAllResults.length
               ? 'Select a legal PID result, then confirm your changes.'
               : 'No matching legal PIDs were found. Adjust the filters and search again.';
             pfWorkers = [];
@@ -12871,6 +12893,7 @@ function initPidFinder() {
       };
 
       worker.onerror = function (err) {
+        if (!pfWorkers.includes(worker)) return;
         console.error('PID finder worker error:', err);
         finishedWorkers++;
         if (finishedWorkers === workerCount) {
@@ -12878,9 +12901,7 @@ function initPidFinder() {
           searchBtn.disabled = false;
           stopBtn.disabled   = true;
           progressText.textContent = 'Done (with errors)';
-          if (pendingStatus) pendingStatus.textContent = pfAllResults.length
-            ? 'Select a legal PID result, then confirm your changes.'
-            : 'No matching legal PIDs were found. Adjust the filters and search again.';
+          if (pendingStatus) pendingStatus.textContent = 'The search encountered an error. Try searching again.';
           pfWorkers = [];
         }
       };
@@ -13062,8 +13083,8 @@ function initPidFinder() {
     );
 
     // Apply shiny-state, HP type, and HP power filters.
-    const filterHpType  = document.getElementById('pfHpType')?.value || 'any';
-    const filterHpPower = Number(document.getElementById('pfHpPower')?.value) || 30;
+    const filterHpType  = activePhoneSearch ? 'any' : document.getElementById('pfHpType')?.value || 'any';
+    const filterHpPower = activePhoneSearch ? 30 : Number(document.getElementById('pfHpPower')?.value) || 30;
     let filtered = pfAllResults.filter(r => (Number(r.pid) >>> 0) !== 0);
     if (!wantsShiny) {
       filtered = filtered.filter(r => !resultIsShiny(r));
@@ -13235,9 +13256,9 @@ function initPidFinder() {
       tr.querySelector('.select-btn').addEventListener('click', () => selectResult(r, tr));
       resultsBody.appendChild(tr);
     }
-    if (showPhoneResults && overlay.classList.contains('open') && document.body.classList.contains('builder-mobile')) {
-      phonePidPager.refresh(resultsSection);
+    if (showPhoneResults && overlay.classList.contains('open') && isPhonePidFinder()) {
       resultsScroll.scrollTo(0, 0);
+      resultsSection.scrollIntoView({ block: 'start' });
     }
   }
 
@@ -13256,6 +13277,10 @@ function initPidFinder() {
     pendingPidFinderRow = row || null;
     pendingPidFinderRow?.classList.add('is-selected');
     if (pfPidInput) pfPidInput.value = formatPidHex(r.pid);
+    if (isPhonePidFinder()) {
+      confirmPidFinderSelection();
+      return;
+    }
     if (confirmBtn) confirmBtn.disabled = false;
     setConfirmNextStep(true);
     if (pendingStatus) {
@@ -13501,11 +13526,12 @@ function initPidFinder() {
     }
   }
 
-  confirmBtn?.addEventListener('click', () => {
+  confirmBtn?.addEventListener('click', confirmPidFinderSelection);
+  function confirmPidFinderSelection() {
     if (currentEncounterMode !== 'hatched' && !hasClickedSearch) {
       searchBtn.classList.add('is-search-required');
       searchBtn.focus({ preventScroll: true });
-      if (!document.body.classList.contains('builder-mobile')) searchBtn.scrollIntoView({ block: 'nearest' });
+      if (!isPhonePidFinder()) searchBtn.scrollIntoView({ block: 'nearest' });
       if (pendingStatus && !searchBtn.disabled) {
         pendingStatus.textContent = 'Click Search, then select a legal PID to confirm.';
       }
@@ -13610,7 +13636,7 @@ function initPidFinder() {
 
     modalConfirmed = true;
     closeModal();
-  });
+  }
 }
 
 function collect(){

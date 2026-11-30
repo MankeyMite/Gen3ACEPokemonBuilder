@@ -87,33 +87,7 @@
 }
 
 .builder-mobile .builder-card-header {
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem 0.65rem;
-  margin: 0 0 0.65rem;
-}
-
-.builder-mobile .builder-card-header h2 {
   display: none;
-}
-
-.builder-mobile .builder-header-actions {
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 0.35rem 0.5rem;
-}
-
-.builder-mobile .builder-header-actions button {
-  min-height: 2.75rem;
-  padding-inline: 0.55rem;
-  font-size: 0.8rem;
-}
-
-.builder-mobile .legal-mode-control {
-  gap: 0.35rem;
-  font-size: 0.8rem;
 }
 
 .builder-mobile #builderDesktopEditor {
@@ -124,17 +98,24 @@
   min-height: 0;
 }
 
+.builder-mobile #builderDesktopEditor:not(.phone-encounter-details)
+  :is(.builder-tabs, #builderEncounterDock, #builderNextStep:disabled),
+.builder-mobile #builderDesktopEditor.phone-encounter-details #builderSelectionDock,
+.builder-ready .builder-mobile .builder-step-footer:has(#builderNextStep[hidden]) {
+  display: none;
+}
+
 .builder-mobile .builder-tabs {
   flex: none;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
-  padding: 0.3rem;
+  gap: 0.22rem;
+  padding: 0.22rem;
   scroll-margin-top: 0.65rem;
 }
 
 .builder-mobile .builder-tabs button {
-  min-height: 2.75rem;
-  padding: 0.32rem 0.15rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.15rem;
   background: #142b3c;
   transition: none;
 }
@@ -177,6 +158,10 @@
 
 .builder-mobile #builderDesktopEditor:has(#builderCodesPanel:not([hidden])) .builder-panels {
   margin-top: 0.35rem;
+}
+
+.builder-mobile #builderDesktopEditor:not(.phone-encounter-details) .builder-panels {
+  margin-top: 0;
 }
 
 .builder-mobile :is(.builder-panel, #pidFinderOverlay) :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
@@ -270,9 +255,9 @@
 
 .builder-mobile .species-discovery-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.55rem 0.65rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.55rem 0.4rem;
 }
 
 .builder-mobile .species-search-panel {
@@ -284,13 +269,17 @@
 }
 
 .builder-mobile .species-search-panel > label {
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / auto / -1;
   margin: 0;
   padding: 0;
 }
 
-.builder-mobile :is(.builder-species-control, #builderPhoneGuideDock) {
-  grid-column: 1 / -1;
+.builder-mobile .builder-species-control {
+  grid-area: 2 / 1 / auto / -1;
+}
+
+.builder-mobile #builderPhoneGuideDock {
+  grid-area: 4 / 1 / auto / -1;
 }
 
 .builder-mobile .species-search-panel:has(#species[data-early-selected-id]:not([data-early-selected-id=""])) #builderPhoneGuideDock {
@@ -312,20 +301,24 @@
   width: 100%;
 }
 
+.builder-mobile .encounter-browser-disclosure {
+  margin: 0;
+}
+
 .builder-mobile .encounter-browser-disclosure:not([open]) {
   position: static;
-  grid-area: 1 / 2;
+  grid-area: 3 / 1;
 }
 
 .builder-mobile .encounter-browser-disclosure[open] {
-  grid-column: 1 / -1;
+  grid-area: 1 / 1 / auto / -1;
 }
 
 .builder-mobile .encounter-browser-disclosure > summary {
   display: flex;
   width: fit-content;
   min-height: 2.75rem;
-  margin-left: auto;
+  margin: 0;
   padding: 0.16rem;
 }
 
@@ -339,10 +332,34 @@
 }
 
 .builder-mobile .encounter-browser-mode-option {
-  min-width: 3.5rem;
+  min-width: 3.1rem;
   padding: 0.58rem 0.3rem;
   text-align: center;
   font-size: 0.75rem;
+}
+
+.builder-mobile #builderPhoneDiscoveryActions {
+  grid-area: 3 / 2;
+  justify-self: end;
+}
+
+.builder-mobile .encounter-browser-disclosure[open] + #builderPhoneDiscoveryActions {
+  grid-row: 1;
+  z-index: 1;
+}
+
+.builder-mobile #builderPhoneDiscoveryActions :is(.builder-header-actions, .legal-mode-control) {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.builder-mobile #builderPhoneDiscoveryActions button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.55rem;
+  font-size: inherit;
 }
 
 .builder-mobile .encounter-browser-fields {
@@ -374,14 +391,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.7rem;
-}
-
-.builder-mobile #builderEncounterDock:not(:empty) {
-  margin-top: 0.75rem;
-}
-
-.builder-mobile.builder-setup-pending #builderEncounterDock {
-  display: none;
 }
 
 .builder-mobile .builder-pid-panel:not([hidden]) {
@@ -697,6 +706,10 @@
   height: 1.5rem;
 }
 
+.builder-mobile #importOverlay :is([data-import-tab="scan"], [data-import-tab-content="scan"]) {
+  display: none;
+}
+
 .builder-mobile:has(#pidFinderOverlay.open) {
   overflow: hidden;
 }
@@ -740,11 +753,64 @@
 .builder-mobile #pidFinderScroll {
   flex: 1;
   min-height: 0;
-  padding: 0.75rem 0.85rem;
-  overflow: clip;
+  padding: 0.6rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
-.builder-mobile .pid-shiny-panel:has(#pfWantShiny:not(:checked)) .pid-shiny-options {
+.builder-mobile #pidFinderOverlay :is(#pidFinderSummary, .pid-finder-filters, #pfRngManipulation,
+  .pid-finder-methods, #pfHatchedNotice, #pfCancel, #pfPendingStatus:empty),
+.builder-mobile #pidFinderOverlay:has(#pfSearchWorkspace:not([hidden])) :is(.pid-finder-identity-grid, .pid-finder-confirm-actions),
+.builder-mobile #pidFinderOverlay:has(#pfSearchWorkspace[hidden]) #pidFinderMobileSearchDock,
+.builder-mobile #pidFinderOverlay .pid-finder-identity-grid > :not(.pf-pid-field),
+.builder-mobile #pidFinderOverlay .pid-shiny-options:not(:has(input:enabled)) {
+  display: none !important;
+}
+
+.builder-mobile #pidFinderOverlay .pid-finder-identity-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.builder-mobile #pidFinderOverlay .pid-shiny-panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.builder-mobile #pidFinderOverlay .pid-shiny-primary {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.65rem;
+}
+
+.builder-mobile #pidFinderOverlay .pid-shiny-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.builder-mobile #pidFinderOverlay .pid-shiny-option {
+  gap: 0.3rem;
+  padding: 0.45rem;
+}
+
+.builder-mobile #pidFinderOverlay .pid-finder-iv-section {
+  margin-bottom: 0.65rem;
+}
+
+.builder-mobile #pidFinderOverlay .pid-finder-iv-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.builder-mobile #pidFinderOverlay .pid-finder-iv-grid input {
+  min-width: 0;
+  padding-inline: 0.1rem;
+  appearance: textfield;
+}
+
+.builder-mobile #pidFinderOverlay .pid-finder-iv-grid input::-webkit-inner-spin-button {
   display: none;
 }
 
@@ -754,16 +820,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   margin: 0;
-  padding: 0.65rem 0.85rem max(0.65rem, env(safe-area-inset-bottom));
+  padding: 0.55rem 0.75rem max(0.55rem, env(safe-area-inset-bottom));
   background: var(--desktop-surface);
 }
 
 .builder-mobile #pidFinderMobileSearchDock {
   display: block;
-}
-
-.builder-mobile #pidFinderOverlay:has(#pfSearchWorkspace[hidden]) #pidFinderMobileSearchDock {
-  display: none;
 }
 
 .builder-mobile #pidFinderSearchControls {
@@ -775,14 +837,21 @@
   min-width: 5rem;
 }
 
+.builder-mobile #pidFinderSearchControls:has(#pfStop:disabled) :is(#pfStop, .pid-finder-progress) {
+  display: none;
+}
+
+.builder-mobile #pfSearch {
+  flex: 1;
+}
+
 .builder-mobile #pidFinderOverlay :is(.pid-finder-controls, .pid-finder-footer) button,
 .builder-mobile #pidFinderOverlay .select-btn {
   min-height: 2.75rem;
 }
 
-.builder-mobile #pidFinderOverlay .pid-finder-footer > div:last-child {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.builder-mobile #pfConfirm {
+  width: 100%;
 }
 
 .builder-mobile #pfConfirm:not(:disabled):not(.is-next-step) {
@@ -823,10 +892,6 @@
   gap: 0.55rem;
   color: var(--muted);
   font-size: 0.82rem;
-}
-
-.builder-mobile #pidFinderPhonePages {
-  display: grid;
 }
 
 .builder-mobile .builder-phone-pages[data-single-page] {
@@ -885,45 +950,133 @@
   background: var(--desktop-surface);
 }
 
-.builder-mobile #pidFinderScroll:not([data-phone-measuring]) #pidFinderResults:not([data-phone-page-item]) {
+.builder-mobile #builderPhoneDetails:has(#builderPhoneDetailsContent > .ribbon-fields) #builderPhoneDetailsPages {
   display: none;
 }
 
-.builder-mobile #pidFinderScroll:has(#pidFinderResults[data-phone-page-item]:not([data-phone-offscreen])),
-.builder-mobile #pidFinderScroll:has(#pidFinderResults[data-phone-page-item]:not([data-phone-offscreen])) #pfSearchWorkspace,
-.builder-mobile #pidFinderResults {
+.builder-mobile #builderPhoneDetailsContent:has(> .ribbon-fields) {
+  padding-block: 0.55rem max(0.55rem, env(safe-area-inset-bottom));
+  padding-inline: max(0.6rem, env(safe-area-inset-left)) max(0.6rem, env(safe-area-inset-right));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.builder-mobile .ribbon-fields {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.builder-mobile .ribbon-fields > div {
+  display: grid;
+  gap: 0.22rem 0.25rem;
+}
+
+.builder-mobile .ribbon-fields h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 0.15rem !important;
+}
+
+.builder-mobile .ribbon-fields .row {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+}
+
+.builder-mobile .ribbon-fields label {
+  min-width: 0;
+  padding: 0;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.builder-mobile .ribbon-contest-fields {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.builder-mobile .ribbon-contest-fields .row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.builder-mobile .ribbon-label-suffix {
+  display: none;
+}
+
+.builder-mobile .ribbon-contest-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0 0.8rem;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  background-image: linear-gradient(45deg, transparent 50%, #9dc6dc 50%),
+    linear-gradient(135deg, #9dc6dc 50%, transparent 50%);
+  background-position: calc(50% - 2px) calc(100% - 6px), calc(50% + 2px) calc(100% - 6px);
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+
+.builder-mobile .ribbon-event-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto repeat(6, auto);
+  grid-auto-flow: column;
+}
+
+.builder-mobile .ribbon-event-fields .row {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.45rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 0.4rem;
+  background: var(--desktop-inset);
+}
+
+.builder-mobile .ribbon-event-fields label {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
+  align-items: center;
+  min-height: calc(2.75rem - 2px);
+  cursor: pointer;
+}
+
+.builder-mobile .ribbon-event-fields input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.builder-mobile .ribbon-event-fields .row:has(input:disabled) label {
+  color: var(--muted);
+  cursor: default;
+}
+
+.builder-mobile #pidFinderResults:has(#pfResultCount:empty) {
+  display: none;
 }
 
 .builder-mobile #pidFinderResults .pid-finder-results-scroll {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-  overscroll-behavior: contain;
+  max-height: min(400px, 60dvh);
+  overscroll-behavior-x: contain;
 }
 
 .builder-mobile #pidFinderResults:not(:has(#pfResults > tr)) .pid-finder-results-scroll {
   display: none;
 }
 
-.builder-mobile #pidFinderOverlay:has(#pidFinderResults[data-phone-page-item]:not([data-phone-offscreen])) #pidFinderPhonePages {
-  grid-template-columns: auto 1fr;
-}
-
-.builder-mobile #pidFinderOverlay:has(#pidFinderResults[data-phone-page-item]:not([data-phone-offscreen]))
-  #pidFinderPhonePages :is([data-page-count], [data-page-next]) {
-  display: none;
+.builder-mobile #pidFinderResults :is(th, td, .select-btn) {
+  padding-inline: 0.25rem;
+  font-size: 0.78rem;
 }
 
 /* Leave the available height to the active field while the phone keyboard is open. */
 @media (max-height: 600px) {
   .builder-mobile:has(.builder-panels :is(input[type="text"], input[type="number"], textarea):focus)
-    :is(.builder-site-header, .builder-setup-bar, .builder-card-header, .builder-tabs),
-  .builder-mobile #pidFinderOverlay:has(#pidFinderScroll input:focus) .pid-finder-footer {
+    :is(.builder-site-header, .builder-tabs) {
     display: none;
   }
 }

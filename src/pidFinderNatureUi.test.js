@@ -9,8 +9,8 @@ assert.match(html, /<select id="pfNature"[\s\S]*?<option value="-1">Any nature<\
 assert.match(html, /<th>PID<\/th>\s*<th>Nature<\/th>/);
 assert.match(
   mainSource,
-  /const nature\s*=\s*Number\(document\.getElementById\('pfNature'\)\?\.value/,
-  'PID searches should read the independent nature filter from the modal',
+  /const natureValue\s*=\s*\(phoneSearch \? \$\('#nature'\) : \$\('#pfNature'\)\)\.value/,
+  'phone searches inherit the builder nature and desktop searches use the modal filter',
 );
 assert.match(
   mainSource,

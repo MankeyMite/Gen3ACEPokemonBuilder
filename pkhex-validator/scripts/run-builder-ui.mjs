@@ -143,12 +143,14 @@ try {
         modeMatches: document.body.classList.contains('builder-${mode}'),
         searchVisible: search?.offsetHeight > 0 && search.disabled,
         tabsVisible: document.querySelector('#builderTabEncounter').offsetHeight > 0,
+        continueVisible: document.querySelector('#builderNextStep').offsetHeight > 0,
         previewVisible: document.querySelector('#builderPreview .builder-preview-display').offsetHeight > 0,
         oldLayoutAbsent: !document.querySelector('select#species, .desktop-pokemon-preview, .mobile-pokemon-preview'),
         scriptsPending: !document.documentElement.classList.contains('builder-ready'),
       };
     })()`);
-    if (!initialLayout.modeMatches || !initialLayout.searchVisible || !initialLayout.tabsVisible ||
+    if (!initialLayout.modeMatches || !initialLayout.searchVisible || initialLayout.tabsVisible !== (mode === 'desktop') ||
+        initialLayout.continueVisible !== (mode === 'desktop') ||
         initialLayout.previewVisible !== (mode === 'desktop') || !initialLayout.oldLayoutAbsent || !initialLayout.scriptsPending) {
       throw new Error(`Unexpected ${mode} layout before scripts loaded: ${JSON.stringify(initialLayout)}`);
     }
@@ -158,22 +160,44 @@ try {
   await client.send('Page.navigate', { url: targetUrl });
   await waitFor(client, "document.documentElement?.classList?.contains('builder-ready') === true");
 
+  const desktopScanVisible = await evaluate(client, `(() => {
+    document.getElementById('openImportBtn').click();
+    const scan = document.querySelector('[data-import-tab="scan"]');
+    scan.click();
+    return scan.offsetHeight > 0 && document.getElementById('gameScanImportRoot').offsetHeight > 0;
+  })()`);
+  if (!desktopScanVisible) throw new Error('Scan from game should be available in the desktop import dialog.');
   await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 600 });
   await waitFor(client, "document.body.classList.contains('builder-mobile') && document.querySelector('#species-input').offsetHeight > 0");
+  const mobileImportFormats = await evaluate(client, `(() => {
+    const tabs = [...document.querySelectorAll('#importOverlay [data-import-tab]')];
+    const formats = tabs.filter(tab => tab.offsetHeight > 0).map(tab => tab.dataset.importTab).join(',');
+    const smogonActive = document.querySelector('[data-import-tab-content="smogon"].active')?.offsetHeight > 0;
+    document.getElementById('importModalClose').click();
+    return formats === 'smogon,hex,base64,file' && smogonActive;
+  })()`);
+  if (!mobileImportFormats) throw new Error('Phone imports should offer the four non-scanning formats and replace an open scan.');
   const phoneEncounterLayout = await evaluate(client, `(() => {
     const bounds = selector => document.querySelector(selector).getBoundingClientRect();
     const menu = bounds('#encounterBrowserDisclosure > summary');
     const lookup = bounds('#species-input');
     const guide = bounds('#builderPhoneGuideDock .how-it-works-card');
+    const importButton = document.querySelector('#builderPhoneDiscoveryActions #openImportBtn');
+    const importBounds = importButton.getBoundingClientRect();
+    const legal = bounds('#builderPhoneDiscoveryActions #legalModeToggle');
     return {
-      pickerSpacing: lookup.top - menu.bottom,
+      pickerAboveActions: lookup.bottom < menu.top,
+      controlsSideBySide: menu.right <= importBounds.left && importBounds.right < legal.left &&
+        importBounds.top === menu.top && legal.right <= lookup.right && importButton.textContent === 'Import',
       guideBelowPicker: guide.top > lookup.bottom && guide.height > 0,
+      setupOnly: !bounds('.builder-tabs').height && !bounds('#builderNextStep').height && !bounds('#builderEncounterDock').height,
       steps: document.querySelectorAll('#builderPhoneGuideDock ol > li').length,
       topGuideHidden: bounds('.builder-setup-bar').height === 0,
       phonePanelCanScroll: getComputedStyle(document.querySelector('.builder-panels')).overflowY === 'auto',
     };
   })()`);
-  if (phoneEncounterLayout.pickerSpacing < 4 || !phoneEncounterLayout.guideBelowPicker ||
+  if (!phoneEncounterLayout.pickerAboveActions || !phoneEncounterLayout.controlsSideBySide ||
+      !phoneEncounterLayout.guideBelowPicker || !phoneEncounterLayout.setupOnly ||
       phoneEncounterLayout.steps !== 4 || !phoneEncounterLayout.topGuideHidden || !phoneEncounterLayout.phonePanelCanScroll) {
     throw new Error(`Unexpected phone encounter layout: ${JSON.stringify(phoneEncounterLayout)}`);
   }
@@ -188,6 +212,195 @@ try {
       !document.querySelector('#pokemonOriginRow').hidden;
   })()`);
   if (!guideHiddenOnSelection) throw new Error('The phone guide did not hide when Ivysaur was selected.');
+  const phoneEncounterTransition = await evaluate(client, `(() => {
+    const get = id => document.getElementById(id);
+    const visible = id => get(id).getClientRects().length > 0;
+    const choose = (id, value) => {
+      const select = get(id);
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const next = get('builderNextStep');
+    const previous = get('builderPreviousStep');
+    if (!get('species').selectById(244)) throw new Error('Could not select Entei on mobile.');
+    choose('pokemonOrigin', 'cxd_shadow');
+    const encounter = get('shadowEncounter').options[1].value;
+    const waitsForExactEncounter = !visible('builderNextStep') && !visible('builderTabEncounter');
+    choose('shadowEncounter', encounter);
+    const canOpenDetails = visible('builderNextStep') && next.textContent === 'Continue to Encounter Details' && !visible('level');
+    next.click();
+    const opensDetails = !visible('builderSelectionDock') && visible('builderTabEncounter') &&
+      ['level', 'expTotal', 'metLevel', 'metLocation-input'].every(visible) &&
+      document.activeElement === get('builderTabEncounter');
+    next.click();
+    const opensTrainer = visible('builderTrainerPanel');
+    previous.click();
+    const returnsToDetails = visible('level') && previous.textContent === 'Change encounter';
+    previous.click();
+    const canChangeEncounter = visible('builderSelectionDock') && !visible('builderTabEncounter') &&
+      !visible('level') && get('shadowEncounter').value === encounter && document.activeElement === next;
+    return { waitsForExactEncounter, canOpenDetails, opensDetails, opensTrainer, returnsToDetails, canChangeEncounter };
+  })()`);
+  if (!Object.values(phoneEncounterTransition).every(Boolean)) {
+    throw new Error(`Unexpected phone encounter transition: ${JSON.stringify(phoneEncounterTransition)}`);
+  }
+
+  const mobilePidFinder = await evaluate(client, `(() => {
+    const get = id => document.getElementById(id);
+    const set = (id, value, event) => {
+      const field = get(id);
+      field.value = value;
+      field.dispatchEvent(new Event(event, { bubbles: true }));
+    };
+    const next = get('builderNextStep');
+    next.click();
+    next.click();
+    set('otName', 'WES', 'input');
+    next.click();
+    set('nature', '0', 'change');
+    get('pidFinderBtn').click();
+
+    const overlay = get('pidFinderOverlay');
+    const content = get('pidFinderScroll').getBoundingClientRect();
+    const visible = id => get(id).getClientRects().length > 0;
+    const fullyInView = element => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.height > 0 && bounds.top >= content.top && bounds.bottom <= content.bottom;
+    };
+    return {
+      compactTabs: get('builderTabPid').getBoundingClientRect().height < 44,
+      filtersInView: fullyInView(get('pfWantShiny').closest('label')) &&
+        fullyInView(get('pfMinAtk')) && fullyInView(get('pfMaxAtk')) && visible('pfSearch'),
+      simpleControls: ['pidFinderSummary', 'pfTid', 'pfSid', 'pfPid', 'pfNature', 'pfConfirm', 'pfCancel', 'pfStop']
+        .every(id => !visible(id)) && !overlay.querySelector('[data-page-next], [data-page-back]'),
+    };
+  })()`);
+  if (!Object.values(mobilePidFinder).every(Boolean)) {
+    throw new Error(`Unexpected phone PID finder controls: ${JSON.stringify(mobilePidFinder)}`);
+  }
+  const searchPhoneEntei = () => evaluate(client, `(() => {
+    const attack = document.getElementById('pfMinAtk');
+    attack.value = '31';
+    attack.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('pfSearch').click();
+  })()`);
+  const phoneSearchDone = "!document.getElementById('pfSearch').disabled && Boolean(document.getElementById('pfResultCount').textContent)";
+  await searchPhoneEntei();
+  await waitFor(client, phoneSearchDone, 30_000);
+  const clearedPhoneResults = await evaluate(client, `(() => {
+    const attack = document.getElementById('pfMinAtk');
+    const hadResults = document.querySelector('#pfResults tr') !== null;
+    attack.value = '30';
+    attack.dispatchEvent(new Event('input', { bubbles: true }));
+    return hadResults && !document.querySelector('#pfResults tr');
+  })()`);
+  if (!clearedPhoneResults) throw new Error('Editing a phone IV filter should clear results from the previous search.');
+  await searchPhoneEntei();
+  await waitFor(client, phoneSearchDone, 30_000);
+  const phonePidApplied = await evaluate(client, `(() => {
+    const rows = [...document.querySelectorAll('#pfResults tr')];
+    if (!rows.length || !rows.every(row => row.cells[1].textContent === 'Hardy' && row.cells[3].textContent === '31')) return false;
+    const first = rows[0];
+    const scroller = first.closest('.pid-finder-results-scroll');
+    const headers = [...first.closest('table').tHead.rows[0].cells];
+    if (!headers.every((cell, index) => cell.hidden ||
+        (cell.getClientRects().length && first.cells[index].getClientRects().length))) {
+      throw new Error('The phone PID result table should show all applicable columns.');
+    }
+    const select = first.querySelector('.select-btn');
+    const actionLeft = select.getBoundingClientRect().left;
+    scroller.scrollLeft = scroller.scrollWidth;
+    if (scroller.scrollLeft <= 0 || Math.abs(select.getBoundingClientRect().left - actionLeft) > 1) {
+      throw new Error('The phone PID results should scroll horizontally with the Select button pinned.');
+    }
+    select.click();
+    const heading = document.getElementById('builderStatsHeading');
+    const viewport = heading.closest('.builder-panels');
+    return !document.getElementById('pidFinderOverlay').classList.contains('open') &&
+      document.activeElement === heading && viewport.scrollTop > 0 &&
+      heading.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().bottom &&
+      document.getElementById('ivAtk').value === '31';
+  })()`);
+  if (!phonePidApplied) throw new Error('Selecting a phone PID result should apply it and reveal Stats.');
+  await evaluate(client, "document.getElementById('builderTabEncounter').click(); document.getElementById('builderPreviousStep').click()");
+
+  await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 480 });
+  const hatchedStatsNavigation = await evaluate(client, `(async () => {
+    const get = id => document.getElementById(id);
+    const set = (id, value, event) => {
+      const field = get(id);
+      field.value = value;
+      field.dispatchEvent(new Event(event, { bubbles: true }));
+    };
+    const next = get('builderNextStep');
+    const previous = get('builderPreviousStep');
+    get('species').selectById(1);
+    set('pokemonOrigin', 'hatched', 'change');
+    next.click();
+    next.click();
+    set('otName', 'WES', 'input');
+    next.click();
+    set('nature', '0', 'change');
+    const stats = get('builderStatsHeading');
+    const viewport = stats.closest('.builder-panels');
+    const offersStatsFirst = next.textContent === 'Continue to Stats';
+    next.click();
+    const showsStats = document.activeElement === stats && viewport.scrollTop > 0 &&
+      stats.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().bottom;
+    const offersMovesNext = next.textContent === 'Continue to Moves';
+    next.click();
+    const opensMoves = !get('builderMovesPanel').hidden;
+    previous.click();
+    viewport.scrollTop = viewport.scrollHeight;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const manualScrollOffersMoves = next.textContent === 'Continue to Moves';
+    return { offersStatsFirst, showsStats, offersMovesNext, opensMoves, manualScrollOffersMoves };
+  })()`);
+  if (!Object.values(hatchedStatsNavigation).every(Boolean)) {
+    throw new Error(`Unexpected phone hatched Stats navigation: ${JSON.stringify(hatchedStatsNavigation)}`);
+  }
+  const phoneRibbons = await evaluate(client, `(async () => {
+    document.getElementById('builderTabExtras').click();
+    const summary = document.querySelector('.ribbons-section > summary');
+    summary.click();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    const dialog = document.getElementById('builderPhoneDetails');
+    const content = document.getElementById('builderPhoneDetailsContent');
+    const ranks = [...content.querySelectorAll('.ribbon-contest-fields select')];
+    const checkboxes = [...content.querySelectorAll('.ribbon-event-fields input[type="checkbox"]')];
+    const positions = controls => controls.map(control => control.getBoundingClientRect());
+    const rankPositions = positions(ranks);
+    const eventPositions = positions(checkboxes);
+    const singlePage = dialog.open && !document.getElementById('builderPhoneDetailsPages').offsetHeight &&
+      !content.querySelector('[data-phone-offscreen]') && content.scrollWidth <= content.clientWidth;
+    const ranksAcross = rankPositions.length === 5 && rankPositions.every((box, index) => box.width > 0 &&
+      box.top === rankPositions[0].top && (index === 0 || box.left > rankPositions[index - 1].left));
+    const eventColumns = eventPositions.length === 12 && eventPositions.slice(0, 6).every((left, index) => {
+      const right = eventPositions[index + 6];
+      return left.width > 0 && right.width > 0 && left.left === eventPositions[0].left &&
+        right.left === eventPositions[6].left && right.left > left.left && right.top === left.top;
+    });
+
+    const cool = document.getElementById('ribbonCool');
+    const effort = document.getElementById('ribbonEffort');
+    const expectedEffort = !effort.checked;
+    cool.value = '2';
+    cool.dispatchEvent(new Event('change', { bubbles: true }));
+    effort.labels[0].click();
+    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+    dialog.querySelector('button[type="submit"]').click();
+    await closed;
+    const editsPersisted = cool.value === '2' && effort.checked === expectedEffort && cool.closest('.ribbons-section');
+    document.getElementById('builderTabEncounter').click();
+    document.getElementById('builderPreviousStep').click();
+    return { singlePage, ranksAcross, eventColumns, editsPersisted: Boolean(editsPersisted) };
+  })()`);
+  if (!Object.values(phoneRibbons).every(Boolean)) {
+    throw new Error(`Unexpected phone ribbons layout or behavior: ${JSON.stringify(phoneRibbons)}`);
+  }
+  await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 600 });
+
   await evaluate(client, switchLookupMode);
   await waitFor(client, "document.body.classList.contains('encounter-browser-mode')");
   await evaluate(client, switchLookupMode);
