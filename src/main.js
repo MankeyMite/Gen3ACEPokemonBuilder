@@ -6601,11 +6601,12 @@ function boot(){
   // Legal mode toggle: On = normal legality locks, Off = manual override/unlocked fields.
   const overrideCheckbox = document.querySelector('#manualOverride');
   const legalModeToggle = document.querySelector('#legalModeToggle');
+  const legalModeState = document.getElementById('legalModeState');
 
   function syncLegalModeToggle() {
     if (!legalModeToggle) return;
     const legalModeOn = !manualOverrideActive;
-    legalModeToggle.textContent = legalModeOn ? 'On' : 'Off';
+    legalModeState.textContent = legalModeOn ? 'On' : 'Off';
     legalModeToggle.classList.toggle('is-on', legalModeOn);
     legalModeToggle.classList.toggle('is-off', !legalModeOn);
     legalModeToggle.setAttribute('aria-pressed', legalModeOn ? 'true' : 'false');

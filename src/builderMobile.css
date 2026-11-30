@@ -332,8 +332,8 @@
 }
 
 .builder-mobile .encounter-browser-mode-option {
-  min-width: 3.1rem;
-  padding: 0.58rem 0.3rem;
+  min-width: 0;
+  padding: 0.58rem 0.2rem;
   text-align: center;
   font-size: 0.75rem;
 }
@@ -351,15 +351,22 @@
 .builder-mobile #builderPhoneDiscoveryActions :is(.builder-header-actions, .legal-mode-control) {
   align-items: center;
   flex-wrap: nowrap;
-  gap: 0.35rem;
+  gap: 0.3rem;
   font-size: 0.8rem;
 }
 
 .builder-mobile #builderPhoneDiscoveryActions button {
   min-width: 2.75rem;
   min-height: 2.75rem;
-  padding: 0.35rem 0.55rem;
+  padding: 0.35rem 0.32rem;
   font-size: inherit;
+}
+
+.builder-mobile #builderPhoneDiscoveryActions #legalModeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  white-space: nowrap;
 }
 
 .builder-mobile .encounter-browser-fields {

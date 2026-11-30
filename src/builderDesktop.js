@@ -36,6 +36,7 @@ export function initDesktopBuilder() {
   const phoneDiscoveryActions = document.getElementById('builderPhoneDiscoveryActions');
   const importButton = document.getElementById('openImportBtn');
   const legalModeLabel = headerActions.querySelector('.legal-mode-label');
+  const legalModeToggle = document.getElementById('legalModeToggle');
   const desktopImportLabel = importButton.textContent;
   const desktopLegalModeLabel = legalModeLabel.textContent;
   const extras = Array.from(document.querySelectorAll('#builderDetailsCard .contest-stats-section, #builderDetailsCard .ribbons-section'));
@@ -275,6 +276,7 @@ export function initDesktopBuilder() {
     (desktop ? header : phoneDiscoveryActions).append(headerActions);
     importButton.textContent = desktop ? desktopImportLabel : 'Import';
     legalModeLabel.textContent = desktop ? desktopLegalModeLabel : 'Legal';
+    (desktop ? legalModeToggle.parentElement : legalModeToggle).prepend(legalModeLabel);
     if (desktop) {
       if (detailsDialog.open) detailsDialog.close();
       searchPosition.after(searchControls);

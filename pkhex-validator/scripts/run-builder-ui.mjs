@@ -182,13 +182,32 @@ try {
     const menu = bounds('#encounterBrowserDisclosure > summary');
     const lookup = bounds('#species-input');
     const guide = bounds('#builderPhoneGuideDock .how-it-works-card');
-    const importButton = document.querySelector('#builderPhoneDiscoveryActions #openImportBtn');
-    const importBounds = importButton.getBoundingClientRect();
-    const legal = bounds('#builderPhoneDiscoveryActions #legalModeToggle');
+    function measureToolbar() {
+      const searchMode = bounds('#encounterBrowserDisclosure > summary');
+      const searchInput = bounds('#species-input');
+      const importButton = document.querySelector('#builderPhoneDiscoveryActions #openImportBtn');
+      const importBounds = importButton.getBoundingClientRect();
+      const legal = bounds('#builderPhoneDiscoveryActions #legalModeToggle');
+      const gap = importBounds.left - searchMode.right;
+      return {
+        fits: gap >= 0 && importBounds.right < legal.left && legal.right <= searchInput.right + 1 &&
+          Math.abs(importBounds.top - searchMode.top) < 1 && Math.abs(legal.top - searchMode.top) < 1 &&
+          importButton.textContent === 'Import',
+        gap,
+      };
+    }
+    const toolbar = measureToolbar();
+    const narrowToolbarStyle = document.createElement('style');
+    narrowToolbarStyle.textContent = '.species-discovery-layout, .species-discovery-layout button { font-family: Verdana, "DejaVu Sans", monospace; }' +
+      '.builder-mobile .builder-panels { scrollbar-gutter: stable; }' +
+      '.builder-mobile .builder-panels::-webkit-scrollbar { width: 17px; }';
+    document.head.append(narrowToolbarStyle);
+    const toolbarWithScrollbar = measureToolbar();
+    narrowToolbarStyle.remove();
     return {
       pickerAboveActions: lookup.bottom < menu.top,
-      controlsSideBySide: menu.right <= importBounds.left && importBounds.right < legal.left &&
-        importBounds.top === menu.top && legal.right <= lookup.right && importButton.textContent === 'Import',
+      toolbar,
+      toolbarWithScrollbar,
       guideBelowPicker: guide.top > lookup.bottom && guide.height > 0,
       setupOnly: !bounds('.builder-tabs').height && !bounds('#builderNextStep').height && !bounds('#builderEncounterDock').height,
       steps: document.querySelectorAll('#builderPhoneGuideDock ol > li').length,
@@ -196,7 +215,7 @@ try {
       phonePanelCanScroll: getComputedStyle(document.querySelector('.builder-panels')).overflowY === 'auto',
     };
   })()`);
-  if (!phoneEncounterLayout.pickerAboveActions || !phoneEncounterLayout.controlsSideBySide ||
+  if (!phoneEncounterLayout.pickerAboveActions || !phoneEncounterLayout.toolbar.fits || !phoneEncounterLayout.toolbarWithScrollbar.fits ||
       !phoneEncounterLayout.guideBelowPicker || !phoneEncounterLayout.setupOnly ||
       phoneEncounterLayout.steps !== 4 || !phoneEncounterLayout.topGuideHidden || !phoneEncounterLayout.phonePanelCanScroll) {
     throw new Error(`Unexpected phone encounter layout: ${JSON.stringify(phoneEncounterLayout)}`);
