@@ -797,7 +797,7 @@
     .stat-graph-header-label {
       display: inline-flex;
       align-items: center;
-      gap: 0.25rem;
+      gap: 0.15rem;
       min-width: 0;
     }
 
@@ -827,6 +827,15 @@
       display: grid;
     }
 
+    .iv-randomize-btn {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 4px;
+      background: linear-gradient(#2b4e64, #173145);
+      box-shadow: inset 0 1px rgba(214, 241, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
     .trainer-id-randomize-btn:not([hidden]) {
       display: grid;
       margin-left: 0.35rem;
@@ -851,6 +860,10 @@
       fill: currentColor;
     }
 
+    .stat-graph-header .tooltip-icon {
+      margin-left: 0;
+    }
+
     .stat-graph-header .inline-tooltip-content {
       text-transform: none;
     }
@@ -859,6 +872,7 @@
       color: var(--text);
       font-size: 0.9rem;
       font-weight: 700;
+      white-space: nowrap;
       transition: color 0.16s ease, text-shadow 0.16s ease;
     }
 
@@ -867,9 +881,17 @@
       text-shadow: 0 0 12px rgba(251, 113, 133, 0.28);
     }
 
+    .stat-graph-row[data-nature-effect="boosted"] .stat-graph-stat::after {
+      content: "+";
+    }
+
     .stat-graph-row[data-nature-effect="lowered"] .stat-graph-stat {
       color: #60a5fa;
       text-shadow: 0 0 12px rgba(96, 165, 250, 0.28);
+    }
+
+    .stat-graph-row[data-nature-effect="lowered"] .stat-graph-stat::after {
+      content: "−";
     }
 
     .stat-graph-base,
@@ -885,6 +907,14 @@
     .stat-graph-final {
       color: var(--success);
       text-align: right;
+    }
+
+    .stat-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      align-self: stretch;
+      min-width: 0;
     }
 
     .stat-bar-track {
@@ -918,18 +948,57 @@
       transition: width 0.16s ease, background 0.16s ease;
     }
 
-    .stat-bar-base-marker {
+    .stat-ev-slider,
+    .stat-ev-slider:focus {
+      appearance: none;
       position: absolute;
-      top: -1px;
-      bottom: -1px;
-      left: 0%;
-      z-index: 2;
-      width: 2px;
-      border-radius: 2px;
-      background: rgba(232, 243, 255, 0.92);
-      box-shadow: 0 0 0 1px rgba(7, 17, 31, 0.58), 0 0 5px rgba(232, 243, 255, 0.38);
-      transform: translateX(-1px);
-      transition: left 0.16s ease;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      cursor: ew-resize;
+      touch-action: pan-y;
+    }
+
+    .stat-ev-slider:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .stat-ev-slider {
+      --ev-thumb-size: 1.125rem;
+      --ev-thumb: radial-gradient(circle at 34% 28%, #fff, #e0ebf8 32%, #9db3cb 64%, #5b7693 100%);
+    }
+
+    .stat-ev-slider::-webkit-slider-thumb {
+      appearance: none;
+      box-sizing: border-box;
+      width: var(--ev-thumb-size);
+      height: var(--ev-thumb-size);
+      border: 1px solid #314b65;
+      border-radius: 50%;
+      background: var(--ev-thumb);
+      box-shadow: 0 1px 3px #07111f;
+      filter: brightness(var(--ev-thumb-brightness, 1));
+    }
+
+    .stat-ev-slider::-moz-range-thumb {
+      box-sizing: border-box;
+      width: var(--ev-thumb-size);
+      height: var(--ev-thumb-size);
+      border: 1px solid #314b65;
+      border-radius: 50%;
+      background: var(--ev-thumb);
+      box-shadow: 0 1px 3px #07111f;
+      filter: brightness(var(--ev-thumb-brightness, 1));
+    }
+
+    .stat-ev-slider:is(:hover, :focus-visible) {
+      --ev-thumb-brightness: 1.15;
     }
 
     .stat-graph-row[data-nature-effect="boosted"] .stat-bar-track {
@@ -1138,6 +1207,10 @@
       align-items: center;
       gap: 0.5rem;
     }
+    .move-card-heading,
+    .move-card-metrics {
+      display: none;
+    }
     .move-legality-flag[hidden] {
       display: none !important;
     }
@@ -1175,8 +1248,11 @@
       font-size: 0.85rem;
     }
     .move-list .pp-box .pp-up {
+      min-width: 0;
+      color: inherit;
       font-weight: 600;
       font-size: 0.8rem;
+      text-transform: uppercase;
       opacity: 0.9;
     }
     /* Ensure move select fills available space, PP select stays compact and visible */
@@ -2225,12 +2301,6 @@
         font-size: 0.62rem;
       }
 
-      .iv-randomize-btn {
-        width: 1rem;
-        height: 1rem;
-        min-height: 1rem;
-      }
-
       #hiddenPowerTypeText,
       #hiddenPowerTypeSelect {
         width: 100%;
@@ -2565,7 +2635,6 @@
             </div>
           </section>
           <section class="builder-panel" id="builderMovesPanel" role="tabpanel" aria-labelledby="builderTabMoves" hidden>
-            <h3>Moveset</h3>
             <div id="builderMovesDock"></div>
           </section>
           <section class="builder-panel" id="builderExtrasPanel" role="tabpanel" aria-labelledby="builderTabExtras" hidden>
@@ -2668,24 +2737,35 @@
       </div>
       </div>
 
-      <div class="row" data-builder-dock="builderMovesDock">
-        <label for="item-input">Item</label>
+      <div class="row move-held-item" data-builder-dock="builderMovesDock">
+        <label for="item-input">Held Item</label>
         <select id="item"></select>
       </div>
+
+      <h3 data-builder-dock="builderMovesDock">Moveset</h3>
 
       <div class="builder-field-group" data-builder-dock="builderMovesDock">
       <div class="row moves-row">
         <label>Moves</label>
         <div class="column move-list">
           <div class="move-row">
+            <div class="move-card-heading">
+              <label for="move1-input">Move 1</label>
+              <span id="move1Type" class="move-type" hidden></span>
+            </div>
             <select id="move1"></select>
             <span id="move1LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
               <button type="button" class="move-invalid-flag tooltip-toggle" aria-label="Move 1 is invalid" aria-describedby="move1LegalityTooltip" aria-expanded="false">⚑</button>
               <span id="move1LegalityTooltip" class="inline-tooltip-content" role="tooltip">Invalid move for this encounter. Choose another move.</span>
             </span>
+            <dl class="move-card-metrics">
+              <div><dt>Power</dt><dd id="move1Power">—</dd></div>
+              <div><dt>Accuracy</dt><dd id="move1Accuracy">—</dd></div>
+              <div><dt id="move1PPLabel">PP</dt><dd id="move1PP">—</dd></div>
+            </dl>
             <div class="pp-box">
-              <span class="pp-up">PP UP</span>
-              <select id="pp1">
+              <label for="pp1" class="pp-up">PP UP</label>
+              <select id="pp1" aria-label="PP Up for Move 1">
                 <option value="0" selected>0</option>
                 <option value="1">1</option>
                 <option value="2">2</option>
@@ -2695,14 +2775,23 @@
           </div>
 
           <div class="move-row">
+            <div class="move-card-heading">
+              <label for="move2-input">Move 2</label>
+              <span id="move2Type" class="move-type" hidden></span>
+            </div>
             <select id="move2"></select>
             <span id="move2LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
               <button type="button" class="move-invalid-flag tooltip-toggle" aria-label="Move 2 is invalid" aria-describedby="move2LegalityTooltip" aria-expanded="false">⚑</button>
               <span id="move2LegalityTooltip" class="inline-tooltip-content" role="tooltip">Invalid move for this encounter. Choose another move.</span>
             </span>
+            <dl class="move-card-metrics">
+              <div><dt>Power</dt><dd id="move2Power">—</dd></div>
+              <div><dt>Accuracy</dt><dd id="move2Accuracy">—</dd></div>
+              <div><dt id="move2PPLabel">PP</dt><dd id="move2PP">—</dd></div>
+            </dl>
             <div class="pp-box">
-              <span class="pp-up">PP UP</span>
-              <select id="pp2">
+              <label for="pp2" class="pp-up">PP UP</label>
+              <select id="pp2" aria-label="PP Up for Move 2">
                 <option value="0" selected>0</option>
                 <option value="1">1</option>
                 <option value="2">2</option>
@@ -2712,14 +2801,23 @@
           </div>
 
           <div class="move-row">
+            <div class="move-card-heading">
+              <label for="move3-input">Move 3</label>
+              <span id="move3Type" class="move-type" hidden></span>
+            </div>
             <select id="move3"></select>
             <span id="move3LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
               <button type="button" class="move-invalid-flag tooltip-toggle" aria-label="Move 3 is invalid" aria-describedby="move3LegalityTooltip" aria-expanded="false">⚑</button>
               <span id="move3LegalityTooltip" class="inline-tooltip-content" role="tooltip">Invalid move for this encounter. Choose another move.</span>
             </span>
+            <dl class="move-card-metrics">
+              <div><dt>Power</dt><dd id="move3Power">—</dd></div>
+              <div><dt>Accuracy</dt><dd id="move3Accuracy">—</dd></div>
+              <div><dt id="move3PPLabel">PP</dt><dd id="move3PP">—</dd></div>
+            </dl>
             <div class="pp-box">
-              <span class="pp-up">PP UP</span>
-              <select id="pp3">
+              <label for="pp3" class="pp-up">PP UP</label>
+              <select id="pp3" aria-label="PP Up for Move 3">
                 <option value="0" selected>0</option>
                 <option value="1">1</option>
                 <option value="2">2</option>
@@ -2729,14 +2827,23 @@
           </div>
 
           <div class="move-row">
+            <div class="move-card-heading">
+              <label for="move4-input">Move 4</label>
+              <span id="move4Type" class="move-type" hidden></span>
+            </div>
             <select id="move4"></select>
             <span id="move4LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
               <button type="button" class="move-invalid-flag tooltip-toggle" aria-label="Move 4 is invalid" aria-describedby="move4LegalityTooltip" aria-expanded="false">⚑</button>
               <span id="move4LegalityTooltip" class="inline-tooltip-content" role="tooltip">Invalid move for this encounter. Choose another move.</span>
             </span>
+            <dl class="move-card-metrics">
+              <div><dt>Power</dt><dd id="move4Power">—</dd></div>
+              <div><dt>Accuracy</dt><dd id="move4Accuracy">—</dd></div>
+              <div><dt id="move4PPLabel">PP</dt><dd id="move4PP">—</dd></div>
+            </dl>
             <div class="pp-box">
-              <span class="pp-up">PP UP</span>
-              <select id="pp4">
+              <label for="pp4" class="pp-up">PP UP</label>
+              <select id="pp4" aria-label="PP Up for Move 4">
                 <option value="0" selected>0</option>
                 <option value="1">1</option>
                 <option value="2">2</option>
@@ -2941,7 +3048,6 @@
                 <circle cx="3" cy="9" r="1.25"></circle>
                 <circle cx="9" cy="9" r="1.25"></circle>
               </svg>
-              <span class="stat-graph-action-label">Randomize IVs</span>
             </button>
             <span class="inline-tooltip">
               <button type="button" class="tooltip-icon tooltip-toggle" aria-label="IV info" aria-describedby="ivInfoTooltip" aria-expanded="false">
@@ -2958,7 +3064,7 @@
                 <span class="stat-graph-help-icon" aria-hidden="true">?</span>
                 <span class="stat-graph-action-label">EV info</span>
               </button>
-              <span id="evInfoTooltip" class="inline-tooltip-content" role="tooltip">EVs add extra stat points, scaling to 1 stat point per 4 EVs at level 100. You can use up to 510 EVs total. 252 is the highest useful value per stat, because the stored maximum is 255 and reaching the next stat point would require 256 EVs. This tool therefore caps each stat at 252.</span>
+              <span id="evInfoTooltip" class="inline-tooltip-content" role="tooltip">Drag the knobs on the stat bars to adjust EVs in steps of 4. EVs add extra stat points, scaling to 1 stat point per 4 EVs at level 100. You can use up to 510 EVs total. 252 is the highest useful value per stat, because the stored maximum is 255 and reaching the next stat point would require 256 EVs. This tool therefore caps each stat at 252.</span>
             </span>
           </span>
           <span style="text-align:right;">Total</span>
@@ -2966,10 +3072,12 @@
         <div class="stat-graph-row" data-nature-effect="neutral">
           <span class="stat-graph-stat">HP</span>
           <span id="baseStatHp" class="stat-graph-base">--</span>
-          <div id="statBarTrackHp" class="stat-bar-track" role="img" aria-label="HP stat visualization">
-            <div id="baseStatBarHp" class="stat-bar-base-fill"></div>
-            <div id="powerStatBarHp" class="stat-bar-power-fill"></div>
-            <span id="baseStatMarkerHp" class="stat-bar-base-marker"></span>
+          <div class="stat-bar">
+            <div id="statBarTrackHp" class="stat-bar-track" role="img" aria-label="HP stat visualization">
+              <div id="baseStatBarHp" class="stat-bar-base-fill"></div>
+              <div id="powerStatBarHp" class="stat-bar-power-fill"></div>
+            </div>
+            <input id="evSliderHp" class="stat-ev-slider" type="range" min="0" max="252" step="4" value="0" aria-label="HP EV slider" />
           </div>
           <input id="ivHp" class="stat-graph-input" type="number" min="0" max="31" value="31" aria-label="HP IV" />
           <input id="evHp" class="stat-graph-input" type="number" min="0" max="255" value="0" aria-label="HP EV" />
@@ -2978,10 +3086,12 @@
         <div class="stat-graph-row" data-nature-effect="neutral">
           <span class="stat-graph-stat">ATK</span>
           <span id="baseStatAtk" class="stat-graph-base">--</span>
-          <div id="statBarTrackAtk" class="stat-bar-track" role="img" aria-label="Attack stat visualization">
-            <div id="baseStatBarAtk" class="stat-bar-base-fill"></div>
-            <div id="powerStatBarAtk" class="stat-bar-power-fill"></div>
-            <span id="baseStatMarkerAtk" class="stat-bar-base-marker"></span>
+          <div class="stat-bar">
+            <div id="statBarTrackAtk" class="stat-bar-track" role="img" aria-label="Attack stat visualization">
+              <div id="baseStatBarAtk" class="stat-bar-base-fill"></div>
+              <div id="powerStatBarAtk" class="stat-bar-power-fill"></div>
+            </div>
+            <input id="evSliderAtk" class="stat-ev-slider" type="range" min="0" max="252" step="4" value="0" aria-label="Attack EV slider" />
           </div>
           <input id="ivAtk" class="stat-graph-input" type="number" min="0" max="31" value="31" aria-label="Attack IV" />
           <input id="evAtk" class="stat-graph-input" type="number" min="0" max="255" value="0" aria-label="Attack EV" />
@@ -2990,34 +3100,40 @@
         <div class="stat-graph-row" data-nature-effect="neutral">
           <span class="stat-graph-stat">DEF</span>
           <span id="baseStatDef" class="stat-graph-base">--</span>
-          <div id="statBarTrackDef" class="stat-bar-track" role="img" aria-label="Defense stat visualization">
-            <div id="baseStatBarDef" class="stat-bar-base-fill"></div>
-            <div id="powerStatBarDef" class="stat-bar-power-fill"></div>
-            <span id="baseStatMarkerDef" class="stat-bar-base-marker"></span>
+          <div class="stat-bar">
+            <div id="statBarTrackDef" class="stat-bar-track" role="img" aria-label="Defense stat visualization">
+              <div id="baseStatBarDef" class="stat-bar-base-fill"></div>
+              <div id="powerStatBarDef" class="stat-bar-power-fill"></div>
+            </div>
+            <input id="evSliderDef" class="stat-ev-slider" type="range" min="0" max="252" step="4" value="0" aria-label="Defense EV slider" />
           </div>
           <input id="ivDef" class="stat-graph-input" type="number" min="0" max="31" value="31" aria-label="Defense IV" />
           <input id="evDef" class="stat-graph-input" type="number" min="0" max="255" value="0" aria-label="Defense EV" />
           <span id="finalStatDef" class="stat-graph-final">--</span>
         </div>
         <div class="stat-graph-row" data-nature-effect="neutral">
-          <span class="stat-graph-stat">SPA</span>
+          <span class="stat-graph-stat">SpA</span>
           <span id="baseStatSpAtk" class="stat-graph-base">--</span>
-          <div id="statBarTrackSpAtk" class="stat-bar-track" role="img" aria-label="Special Attack stat visualization">
-            <div id="baseStatBarSpAtk" class="stat-bar-base-fill"></div>
-            <div id="powerStatBarSpAtk" class="stat-bar-power-fill"></div>
-            <span id="baseStatMarkerSpAtk" class="stat-bar-base-marker"></span>
+          <div class="stat-bar">
+            <div id="statBarTrackSpAtk" class="stat-bar-track" role="img" aria-label="Special Attack stat visualization">
+              <div id="baseStatBarSpAtk" class="stat-bar-base-fill"></div>
+              <div id="powerStatBarSpAtk" class="stat-bar-power-fill"></div>
+            </div>
+            <input id="evSliderSpAtk" class="stat-ev-slider" type="range" min="0" max="252" step="4" value="0" aria-label="Special Attack EV slider" />
           </div>
           <input id="ivSpAtk" class="stat-graph-input" type="number" min="0" max="31" value="31" aria-label="Special Attack IV" />
           <input id="evSpAtk" class="stat-graph-input" type="number" min="0" max="255" value="0" aria-label="Special Attack EV" />
           <span id="finalStatSpAtk" class="stat-graph-final">--</span>
         </div>
         <div class="stat-graph-row" data-nature-effect="neutral">
-          <span class="stat-graph-stat">SPD</span>
+          <span class="stat-graph-stat">SpD</span>
           <span id="baseStatSpDef" class="stat-graph-base">--</span>
-          <div id="statBarTrackSpDef" class="stat-bar-track" role="img" aria-label="Special Defense stat visualization">
-            <div id="baseStatBarSpDef" class="stat-bar-base-fill"></div>
-            <div id="powerStatBarSpDef" class="stat-bar-power-fill"></div>
-            <span id="baseStatMarkerSpDef" class="stat-bar-base-marker"></span>
+          <div class="stat-bar">
+            <div id="statBarTrackSpDef" class="stat-bar-track" role="img" aria-label="Special Defense stat visualization">
+              <div id="baseStatBarSpDef" class="stat-bar-base-fill"></div>
+              <div id="powerStatBarSpDef" class="stat-bar-power-fill"></div>
+            </div>
+            <input id="evSliderSpDef" class="stat-ev-slider" type="range" min="0" max="252" step="4" value="0" aria-label="Special Defense EV slider" />
           </div>
           <input id="ivSpDef" class="stat-graph-input" type="number" min="0" max="31" value="31" aria-label="Special Defense IV" />
           <input id="evSpDef" class="stat-graph-input" type="number" min="0" max="255" value="0" aria-label="Special Defense EV" />
@@ -3026,10 +3142,12 @@
         <div class="stat-graph-row" data-nature-effect="neutral">
           <span class="stat-graph-stat">SPE</span>
           <span id="baseStatSpe" class="stat-graph-base">--</span>
-          <div id="statBarTrackSpe" class="stat-bar-track" role="img" aria-label="Speed stat visualization">
-            <div id="baseStatBarSpe" class="stat-bar-base-fill"></div>
-            <div id="powerStatBarSpe" class="stat-bar-power-fill"></div>
-            <span id="baseStatMarkerSpe" class="stat-bar-base-marker"></span>
+          <div class="stat-bar">
+            <div id="statBarTrackSpe" class="stat-bar-track" role="img" aria-label="Speed stat visualization">
+              <div id="baseStatBarSpe" class="stat-bar-base-fill"></div>
+              <div id="powerStatBarSpe" class="stat-bar-power-fill"></div>
+            </div>
+            <input id="evSliderSpe" class="stat-ev-slider" type="range" min="0" max="252" step="4" value="0" aria-label="Speed EV slider" />
           </div>
           <input id="ivSpe" class="stat-graph-input" type="number" min="0" max="31" value="31" aria-label="Speed IV" />
           <input id="evSpe" class="stat-graph-input" type="number" min="0" max="255" value="0" aria-label="Speed EV" />
@@ -3128,18 +3246,20 @@
             <input id="contestTough" type="number" min="0" max="255" value="0" />
           </div>
 
-          <div class="row">
-            <label for="autoSheenEnabled">Auto-calculate legal Sheen</label>
-            <input id="autoSheenEnabled" type="checkbox" checked />
-          </div>
+          <div class="contest-sheen-fields">
+            <div class="row contest-sheen-toggle">
+              <label for="autoSheenEnabled">Auto-calculate legal Sheen</label>
+              <input id="autoSheenEnabled" type="checkbox" checked />
+            </div>
 
-          <div class="row">
-            <label for="contestSheen">Feel (Sheen)</label>
-            <input id="contestSheen" type="number" min="0" max="255" value="0" />
-          </div>
+            <div class="row contest-sheen-value">
+              <label for="contestSheen">Feel (Sheen)</label>
+              <input id="contestSheen" type="number" min="0" max="255" value="0" />
+            </div>
 
-          <div id="contestSheenStatus" class="muted" style="font-size:0.85rem; margin-top:0.25rem;">
-            Sheen is automatically adjusted so the contest stats stay legal.
+            <div id="contestSheenStatus" class="muted" style="font-size:0.85rem;">
+              Sheen is automatically adjusted so the contest stats stay legal.
+            </div>
           </div>
         </div>
       </details>

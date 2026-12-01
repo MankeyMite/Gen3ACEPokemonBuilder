@@ -25,4 +25,10 @@ export const MOVES_MAP = MOVES_JSON.reduce((acc, m) => {
 	return acc;
 }, {});
 
+export function getMoveMaxPP(moveId, ppUps = 0) {
+	const basePP = MOVES_MAP[moveId]?.basePP ?? 0;
+	const boosts = Math.max(0, Math.min(3, Math.trunc(Number(ppUps)) || 0));
+	return basePP + Math.floor(basePP * boosts / 5);
+}
+
 export default { MOVES, MOVES_MAP };

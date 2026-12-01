@@ -6,7 +6,7 @@ import { SPECIES } from './data/species.gen3.js';
 import { getLocalizedSpeciesName } from './data/localizedSpeciesNames.gen3.js';
 import { BASE_STATS, DEOXYS_FORM_BASE_STATS } from './data/baseStats.gen3.js';
 import { ITEMS } from './data/items.gen3.js';
-import { MOVES } from './data/moves.gen3.js';
+import { MOVES, MOVES_MAP, getMoveMaxPP } from './data/moves.gen3.js';
 import { BALLS } from './data/balls.gen3.js';
 import { LOCATIONS } from './data/locations.gen3.js';
 import { PID_PRESETS } from './data/pid_presets.gen3.js';
@@ -156,13 +156,16 @@ const STATIC_LOCKED_ORIGIN_CATEGORIES = new Set(['starters', 'fossils', 'gifts',
 const STATIC_LOCKED_MET_FIELD_CATEGORIES = new Set(['starters', 'fossils', 'gifts', 'game_corner', 'stationary', 'legends']);
 const STATIC_LOCKED_BALL_CATEGORIES = new Set(['starters', 'fossils', 'gifts', 'game_corner']);
 const STAT_GRAPH_MAX_BASE = 180;
+const STAT_EV_STEP = 4;
+const STAT_EV_MAX = 252;
+const STAT_EV_TOTAL_MAX = 510;
 const STAT_GRAPH_ROWS = [
-  { key: 'hp', label: 'HP', ivId: 'ivHp', evId: 'evHp', baseId: 'baseStatHp', baseBarId: 'baseStatBarHp', powerBarId: 'powerStatBarHp', markerId: 'baseStatMarkerHp', trackId: 'statBarTrackHp', finalId: 'finalStatHp' },
-  { key: 'atk', label: 'Attack', ivId: 'ivAtk', evId: 'evAtk', baseId: 'baseStatAtk', baseBarId: 'baseStatBarAtk', powerBarId: 'powerStatBarAtk', markerId: 'baseStatMarkerAtk', trackId: 'statBarTrackAtk', finalId: 'finalStatAtk' },
-  { key: 'def', label: 'Defense', ivId: 'ivDef', evId: 'evDef', baseId: 'baseStatDef', baseBarId: 'baseStatBarDef', powerBarId: 'powerStatBarDef', markerId: 'baseStatMarkerDef', trackId: 'statBarTrackDef', finalId: 'finalStatDef' },
-  { key: 'spa', label: 'Special Attack', ivId: 'ivSpAtk', evId: 'evSpAtk', baseId: 'baseStatSpAtk', baseBarId: 'baseStatBarSpAtk', powerBarId: 'powerStatBarSpAtk', markerId: 'baseStatMarkerSpAtk', trackId: 'statBarTrackSpAtk', finalId: 'finalStatSpAtk' },
-  { key: 'spd', label: 'Special Defense', ivId: 'ivSpDef', evId: 'evSpDef', baseId: 'baseStatSpDef', baseBarId: 'baseStatBarSpDef', powerBarId: 'powerStatBarSpDef', markerId: 'baseStatMarkerSpDef', trackId: 'statBarTrackSpDef', finalId: 'finalStatSpDef' },
-  { key: 'spe', label: 'Speed', ivId: 'ivSpe', evId: 'evSpe', baseId: 'baseStatSpe', baseBarId: 'baseStatBarSpe', powerBarId: 'powerStatBarSpe', markerId: 'baseStatMarkerSpe', trackId: 'statBarTrackSpe', finalId: 'finalStatSpe' },
+  { key: 'hp', label: 'HP', ivId: 'ivHp', evId: 'evHp', sliderId: 'evSliderHp', baseId: 'baseStatHp', baseBarId: 'baseStatBarHp', powerBarId: 'powerStatBarHp', trackId: 'statBarTrackHp', finalId: 'finalStatHp' },
+  { key: 'atk', label: 'Attack', ivId: 'ivAtk', evId: 'evAtk', sliderId: 'evSliderAtk', baseId: 'baseStatAtk', baseBarId: 'baseStatBarAtk', powerBarId: 'powerStatBarAtk', trackId: 'statBarTrackAtk', finalId: 'finalStatAtk' },
+  { key: 'def', label: 'Defense', ivId: 'ivDef', evId: 'evDef', sliderId: 'evSliderDef', baseId: 'baseStatDef', baseBarId: 'baseStatBarDef', powerBarId: 'powerStatBarDef', trackId: 'statBarTrackDef', finalId: 'finalStatDef' },
+  { key: 'spa', label: 'Special Attack', ivId: 'ivSpAtk', evId: 'evSpAtk', sliderId: 'evSliderSpAtk', baseId: 'baseStatSpAtk', baseBarId: 'baseStatBarSpAtk', powerBarId: 'powerStatBarSpAtk', trackId: 'statBarTrackSpAtk', finalId: 'finalStatSpAtk' },
+  { key: 'spd', label: 'Special Defense', ivId: 'ivSpDef', evId: 'evSpDef', sliderId: 'evSliderSpDef', baseId: 'baseStatSpDef', baseBarId: 'baseStatBarSpDef', powerBarId: 'powerStatBarSpDef', trackId: 'statBarTrackSpDef', finalId: 'finalStatSpDef' },
+  { key: 'spe', label: 'Speed', ivId: 'ivSpe', evId: 'evSpe', sliderId: 'evSliderSpe', baseId: 'baseStatSpe', baseBarId: 'baseStatBarSpe', powerBarId: 'powerStatBarSpe', trackId: 'statBarTrackSpe', finalId: 'finalStatSpe' },
 ];
 const STAT_BAR_COLORS = [
   { max: 39, color: '#ef4444', soft: '#fb7185' },
@@ -574,6 +577,10 @@ function getStatBarColor(baseStat) {
   return STAT_BAR_COLORS.find(entry => baseStat <= entry.max) || STAT_BAR_COLORS[STAT_BAR_COLORS.length - 1];
 }
 
+function getStatEvSliderValue(ev) {
+  return Math.floor(clampNumber(ev, 0, STAT_EV_MAX) / STAT_EV_STEP) * STAT_EV_STEP;
+}
+
 function updateStatGraph() {
   queueBuilderPreview();
   const speciesId = Number($('#species')?.value || 0);
@@ -587,15 +594,17 @@ function updateStatGraph() {
     const baseEl = document.getElementById(row.baseId);
     const baseBarEl = document.getElementById(row.baseBarId);
     const powerBarEl = document.getElementById(row.powerBarId);
-    const markerEl = document.getElementById(row.markerId);
+    const sliderEl = document.getElementById(row.sliderId);
     const trackEl = document.getElementById(row.trackId);
     const finalEl = document.getElementById(row.finalId);
     const rowEl = baseEl?.closest('.stat-graph-row');
+    const ev = clampNumber(document.getElementById(row.evId)?.value, 0, 255);
+    const sliderValue = getStatEvSliderValue(ev);
+    if (sliderEl && sliderEl.valueAsNumber !== sliderValue) sliderEl.valueAsNumber = sliderValue;
     if (!baseStats) {
       if (baseEl) baseEl.textContent = '--';
       if (baseBarEl) baseBarEl.style.width = '0%';
       if (powerBarEl) powerBarEl.style.width = '0%';
-      if (markerEl) markerEl.style.left = '0%';
       if (rowEl) rowEl.dataset.natureEffect = 'neutral';
       if (finalEl) finalEl.textContent = '--';
       continue;
@@ -603,7 +612,6 @@ function updateStatGraph() {
 
     const base = Number(baseStats[row.key]) || 0;
     const iv = clampNumber(document.getElementById(row.ivId)?.value, 0, 31, 0);
-    const ev = clampNumber(document.getElementById(row.evId)?.value, 0, 252, 0);
     const finalStat = calculateDisplayedStat({ speciesId, statKey: row.key, base, iv, ev, level });
     const powerValue = getAdjustedStatBarValue({ base, ev, natureIndex, statKey: row.key });
     const baseBarColor = getStatBarColor(base);
@@ -618,13 +626,12 @@ function updateStatGraph() {
     if (baseEl) baseEl.textContent = String(base);
     if (baseBarEl) baseBarEl.style.width = `${baseWidth}%`;
     if (powerBarEl) powerBarEl.style.width = `${powerWidth}%`;
-    if (markerEl) markerEl.style.left = `${baseWidth}%`;
     if (trackEl) {
       trackEl.style.setProperty('--stat-base-bar-color', baseBarColor.color);
       trackEl.style.setProperty('--stat-base-bar-color-soft', baseBarColor.soft);
       trackEl.style.setProperty('--stat-power-bar-color', powerBarColor.color);
       trackEl.style.setProperty('--stat-power-bar-color-soft', powerBarColor.soft);
-      trackEl.setAttribute('aria-label', `${row.label}: the line marks base ${base}; the filled bar includes ${ev} EVs and the ${natureName} nature.`);
+      trackEl.setAttribute('aria-label', `${row.label} base stat ${base}. The filled bar includes ${ev} EVs and the ${natureName} nature.`);
     }
     if (rowEl) rowEl.dataset.natureEffect = natureState;
     if (finalEl) finalEl.textContent = String(finalStat);
@@ -2655,6 +2662,7 @@ function isPidFinderAvailableForCurrentEncounter() {
 // Gender thresholds are now imported from ./data/genderThresholds.gen3.js
 // (keyed by internal species ID, derived from species names)
 
+const HIDDEN_POWER_MOVE_ID = 237;
 const HIDDEN_POWER_TYPES = [
   'Fighting', 'Flying', 'Poison', 'Ground',
   'Rock', 'Bug', 'Ghost', 'Steel',
@@ -3524,12 +3532,43 @@ function getInvalidMoveSlotIndexes() {
   return invalid;
 }
 
+function updateMoveCards(hiddenPower) {
+  const imported = currentEncounterMode === 'imported' ? importedRoundTripBaseline : null;
+  for (let slot = 1; slot <= 4; slot++) {
+    const moveId = Number(document.getElementById(`move${slot}`).value);
+    const ppUps = Number(document.getElementById(`pp${slot}`).value);
+    const move = MOVES_MAP[moveId];
+    const traits = moveId === HIDDEN_POWER_MOVE_ID ? hiddenPower ?? getCurrentHiddenPower() : null;
+    const type = traits?.type ?? move?.Type ?? '';
+    const badge = document.getElementById(`move${slot}Type`);
+    badge.hidden = !type;
+    badge.textContent = type;
+    badge.dataset.type = type.toLowerCase();
+    document.getElementById(`move${slot}Power`).textContent = traits?.power ?? move?.Power ?? '—';
+
+    const accuracy = document.getElementById(`move${slot}Accuracy`);
+    const skipsAccuracy = move?.Accuracy === '∞%';
+    accuracy.textContent = skipsAccuracy || move?.Accuracy === '—%' ? '—' : move?.Accuracy ?? '—';
+    accuracy.title = skipsAccuracy ? 'Skips the normal accuracy check' : '';
+
+    const index = slot - 1;
+    const currentPP = moveId > 0 && imported?.moves[index] === moveId && imported.pps[index] === ppUps
+      ? imported.currentPP?.[index] : undefined;
+    const maxPP = move ? getMoveMaxPP(moveId, ppUps) : undefined;
+    const showPPFraction = currentPP !== undefined && maxPP !== undefined && currentPP !== maxPP;
+    document.getElementById(`move${slot}PPLabel`).textContent = showPPFraction ? 'PP / Max' : 'PP';
+    document.getElementById(`move${slot}PP`).textContent = showPPFraction
+      ? `${currentPP}/${maxPP}` : currentPP ?? maxPP ?? '—';
+  }
+}
+
 function updateMoveLegalityUi() {
   const invalidSlots = new Set(getInvalidMoveSlotIndexes());
   for (let index = 0; index < 4; index += 1) {
     const flag = document.getElementById(`move${index + 1}LegalityFlag`);
     if (flag) flag.hidden = !invalidSlots.has(index);
   }
+  updateMoveCards();
   return [...invalidSlots];
 }
 
@@ -3696,18 +3735,20 @@ function refreshMoveExclusions() {
   updateMovesForSpecies(speciesId, { preserveValue: true });
 }
 
-// Update Hidden Power display based on current IV values
-function updateHiddenPower() {
-  const ivs = {
+function getCurrentHiddenPower() {
+  return calculateHiddenPower({
     hp: Number($('#ivHp')?.value || 0),
     atk: Number($('#ivAtk')?.value || 0),
     def: Number($('#ivDef')?.value || 0),
     spa: Number($('#ivSpAtk')?.value || 0),
     spd: Number($('#ivSpDef')?.value || 0),
     spe: Number($('#ivSpe')?.value || 0)
-  };
-  
-  const hp = calculateHiddenPower(ivs);
+  });
+}
+
+// Update Hidden Power display based on current IV values
+function updateHiddenPower() {
+  const hp = getCurrentHiddenPower();
   const typeTextEl = $('#hiddenPowerTypeText');
   const typeSelectEl = $('#hiddenPowerTypeSelect');
   const powerEl = $('#hiddenPowerPower');
@@ -3726,6 +3767,7 @@ function updateHiddenPower() {
       : 'Hidden Power type selection is only available in hatched mode.';
   }
   if (powerEl) powerEl.textContent = `Power: ${hp.power}`;
+  updateMoveCards(hp);
   try { updateStatGraph(); } catch (e) {}
 }
 
@@ -5708,12 +5750,23 @@ function boot(){
   const filteredItems = ITEMS.filter(([id, name]) => {
     return !((id >= 259 && id <= 288) || (id >= 339 && id <= 376));
   });
-  createAutocomplete($('#item'), filteredItems, { placeholder: '— None —' });
+  createAutocomplete($('#item'), filteredItems, {
+    placeholder: '— None —',
+    dropdownButtonLabel: 'Show held items',
+  });
   const alphabetizedMoves = sortMoveListAlphabetically(MOVES);
-  moveAutocompletes[0] = createAutocomplete($('#move1'), alphabetizedMoves, { placeholder: '— Empty —', onSelect: validateForm, masterList: MOVES });
-  moveAutocompletes[1] = createAutocomplete($('#move2'), alphabetizedMoves, { placeholder: '— Empty —', onSelect: validateForm, masterList: MOVES });
-  moveAutocompletes[2] = createAutocomplete($('#move3'), alphabetizedMoves, { placeholder: '— Empty —', onSelect: validateForm, masterList: MOVES });
-  moveAutocompletes[3] = createAutocomplete($('#move4'), alphabetizedMoves, { placeholder: '— Empty —', onSelect: validateForm, masterList: MOVES });
+  for (let slot = 1; slot <= 4; slot++) {
+    const picker = createAutocomplete($(`#move${slot}`), alphabetizedMoves, {
+      placeholder: '— Empty —',
+      onSelect: validateForm,
+      masterList: MOVES,
+      dropdownButtonLabel: `Show moves for slot ${slot}`,
+    });
+    picker.querySelector('input').setAttribute('aria-label', `Move ${slot}`);
+    picker.addEventListener('input', () => updateMoveCards());
+    $(`#pp${slot}`).addEventListener('change', () => updateMoveCards());
+    moveAutocompletes[slot - 1] = picker;
+  }
   createAutocomplete($('#ball'), BALLS);
   
   // Set default ball to Poké Ball (ID 4)
@@ -7859,7 +7912,7 @@ function boot(){
     const initial = getEncounterInitialContestStatsOrZero();
     const { minSheen, maxSheen } = getLegalSheenRangeGen3(stats, nature, initial);
     setSheenInputValue(minSheen, options);
-    setContestSheenStatus(`Legal Sheen range: ${minSheen}-${maxSheen}. Auto set to ${minSheen}. Sheen is automatically adjusted so the contest stats stay legal.`);
+    setContestSheenStatus(`Legal Sheen range: ${minSheen}–${maxSheen}. Auto set to ${minSheen}.`);
     return { minSheen, maxSheen, sheen: minSheen };
   }
 
@@ -10964,7 +11017,6 @@ function boot(){
 
   // IV and EV input handling: clamp values and enforce EV total
   const ivIds = ['#ivHp','#ivAtk','#ivDef','#ivSpAtk','#ivSpDef','#ivSpe'];
-  const evIds = ['#evHp','#evAtk','#evDef','#evSpAtk','#evSpDef','#evSpe'];
 
   const clampInt = (v, min, max) => {
     if (v === '' || v === null) return '';
@@ -11019,26 +11071,32 @@ function boot(){
     });
   }
 
-  // EVs: cap each at 252 and ensure total <= 510 by reducing the changed field
-  evIds.forEach(sel => {
-    const el = document.querySelector(sel);
-    if (!el) return;
-    el.addEventListener('input', (e) => {
-      // First cap the individual value to 252
-      e.target.value = clampInt(e.target.value, 0, currentEncounterMode === 'imported' ? 255 : 252);
+  const evInputs = STAT_GRAPH_ROWS.map(row => document.getElementById(row.evId)).filter(Boolean);
+  const getEvLimit = (input) => {
+    if (currentEncounterMode === 'imported') return 255;
+    const otherTotal = evInputs.reduce((total, other) => (
+      other === input ? total : total + (Number(other.value) || 0)
+    ), 0);
+    return Math.max(0, Math.min(STAT_EV_MAX, STAT_EV_TOTAL_MAX - otherTotal));
+  };
 
-      // Then enforce total <= 510 by reducing this field if necessary
-      const values = evIds.map(id => Number((document.querySelector(id)?.value) || 0));
-      const sum = values.reduce((a,b)=>a+b,0);
-      if (sum > 510 && currentEncounterMode !== 'imported') {
-        const over = sum - 510;
-        const cur = Number(e.target.value) || 0;
-        const newVal = Math.max(0, cur - over);
-        e.target.value = String(newVal);
-      }
+  for (const row of STAT_GRAPH_ROWS) {
+    const input = document.getElementById(row.evId);
+    const slider = document.getElementById(row.sliderId);
+    if (!input) continue;
+    input.addEventListener('input', () => {
+      input.value = clampInt(input.value, 0, getEvLimit(input));
       try { updateStatGraph(); } catch (e) {}
     });
-  });
+    slider?.addEventListener('input', () => {
+      const requested = slider.valueAsNumber;
+      const next = Math.min(requested, getStatEvSliderValue(getEvLimit(input)));
+      if (next !== requested) slider.valueAsNumber = next;
+      if (next === getStatEvSliderValue(input.value)) return;
+      input.valueAsNumber = next;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
 
   // TID and SID: allow leading zeros (common user confusion from trainer card),
   // but strip non-digit characters and cap the numeric value at 65535.
@@ -11172,6 +11230,7 @@ function boot(){
     const target = event.target;
     if (!target?.matches?.('input, select, textarea')) return;
     if (target.matches('.autocomplete-input')) return;
+    if (target.matches('.stat-ev-slider')) return; // The numeric EV input reports changes.
     if (target.closest('#outputCard')) return;
     if (!target.closest('#basicsCard, #builderDetailsCard')) return;
     markGeneratedCodeStale();
@@ -13648,7 +13707,10 @@ function collect(){
   const ivClamp = s => Math.max(0, Math.min(31, Number(s)));
   const evClamp = s => Math.max(0, Math.min(isImportedMode ? 255 : 252, Number(s)));
   const level = s => Math.max(1, Math.min(100, Number(s)));
-  const moves = [$('#move1').value, $('#move2').value, $('#move3').value, $('#move4').value].filter(x=>x!=='');
+  const moveSlots = [1, 2, 3, 4].map(slot => ({
+    id: $(`#move${slot}`).value,
+    ppUps: clampNumber($(`#pp${slot}`)?.value, 0, 3),
+  })).filter(move => move.id !== '');
 
   let ivs = {
     hp: ivClamp($('#ivHp').value),
@@ -13760,7 +13822,7 @@ function collect(){
     friendship: Number($('#friendship').value) & 0xFF,
     pokerusStatus,
     pokerusState,
-    moves: moves.map(x=>Number(x)),
+    moves: moveSlots.map(move => Number(move.id)),
     forceShiny: $('#shiny').checked,
     // totalExp: either the advanced input or computed from species+level
     totalExp: (function(){
@@ -13770,12 +13832,7 @@ function collect(){
       if (!Number.isNaN(inputExp) && String($('#expTotal')?.value).trim() !== '') return Math.max(0, Math.floor(inputExp));
       return expForLevel(group, level($('#level').value || 1));
     })(),
-    pps: [
-      Math.max(0, Math.min(3, Number($('#pp1')?.value || 0))),
-      Math.max(0, Math.min(3, Number($('#pp2')?.value || 0))),
-      Math.max(0, Math.min(3, Number($('#pp3')?.value || 0))),
-      Math.max(0, Math.min(3, Number($('#pp4')?.value || 0)))
-    ],
+    pps: moveSlots.map(move => move.ppUps),
     // â”€â”€ EV > 100 legality fix â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // If any single stat has EVs > 100 and the Pokémon's level equals its
     // met level (i.e. never battled), add 1 EXP to avoid a legality flag.
@@ -14304,13 +14361,13 @@ function setImportedRoundTripFromHex(hexInput) {
   importedRoundTripBaseline = collectImportedFields();
 }
 
-function setImportedRoundTripFromBytes(bytes) {
+function setImportedRoundTripFromBytes(bytes, currentPP) {
   if (!(bytes instanceof Uint8Array) || bytes.length !== 80) {
     clearImportedRoundTripState();
     return;
   }
   importedRoundTripBytes = new Uint8Array(bytes);
-  importedRoundTripBaseline = collectImportedFields();
+  importedRoundTripBaseline = { ...collectImportedFields(), currentPP };
   importedRoundTripDirty = false;
 }
 
@@ -14973,7 +15030,7 @@ function onLoadFromHex(hexString){
 
     // Restore unknown IDs and raw ranges before recording the editable baseline.
     restoreImportedStoredFields(data);
-    setImportedRoundTripFromBytes(rawBytes);
+    setImportedRoundTripFromBytes(rawBytes, data.currentPP);
     importedRoundTripDirty = false;
     try { _validateForm?.(); } catch (e) {}
 
@@ -15259,7 +15316,7 @@ function onImportPk3(event) {
 
       // Restore unknown IDs and raw ranges before recording the editable baseline.
       restoreImportedStoredFields(data);
-      setImportedRoundTripFromBytes(rawBytes);
+      setImportedRoundTripFromBytes(rawBytes, data.currentPP);
       importedRoundTripDirty = false;
       try { _validateForm?.(); } catch (e) {}
 

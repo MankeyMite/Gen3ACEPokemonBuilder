@@ -1,7 +1,7 @@
 import { convertEk3RawToPk3Canonical, convertPk3CanonicalToEk3Raw, parsePokemonBytes, toHexString } from './builder.js';
 import { checksum16, readU32LE, writeU16LE, writeU32LE } from './packers.js';
 import { encodeNickname, encodeOT } from './encoding.js';
-import { MOVES_MAP } from '../../data/moves.gen3.js';
+import { getMoveMaxPP } from '../../data/moves.gen3.js';
 
 export function getImportedCanonicalBytes(bytes, outputLength = 80) {
   if (parsePokemonBytes(toHexString(bytes)).usedXor) return convertEk3RawToPk3Canonical(bytes, outputLength);
@@ -51,8 +51,7 @@ export function editImportedPokemonBytes(originalBytes, baseline, current) {
     // Changing a move or its PP Ups refills only that slot. Untouched slots
     // retain their stored current PP, including depleted or glitched values.
     if (changed(`moves.${index}`) || changed(`pps.${index}`)) {
-      const basePP = MOVES_MAP[current.moves[index]]?.basePP ?? 0;
-      result[0x34 + index] = Math.min(255, Math.floor(basePP * (1 + 0.2 * current.pps[index])));
+      result[0x34 + index] = getMoveMaxPP(current.moves[index], current.pps[index]);
     }
   }
   ['hp', 'atk', 'def', 'spe', 'spa', 'spd'].forEach((key, index) => {

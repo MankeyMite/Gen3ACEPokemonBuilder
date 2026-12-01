@@ -1,5 +1,5 @@
 import { GAEM_PERMUTATIONS } from './permutations.js';
-import { MOVES_MAP } from '../../data/moves.gen3.js';
+import { getMoveMaxPP } from '../../data/moves.gen3.js';
 import { encodeName, encodeNickname, encodeOT } from './encoding.js';
 import { u32, writeU16LE, writeU32LE, readU32LE, packIVWord, checksum16, bytesToHex, bytesToFormattedHex } from './packers.js';
 import { getSwitchProfanityFilter } from '../switchProfanityFilter.js';
@@ -177,14 +177,7 @@ export function buildPokemonBytes(cfg){
   writeU16LE(A, 6, (cfg.moves[3] ?? 0) & 0xFFFF); // Move 4 ID
   // Move PP (calculated from basePP + PP Ups)
   for (let i = 0; i < 4; i++) {
-    const moveId = cfg.moves[i] ?? 0;
-    const ppUps = cfg.pps[i] ?? 0;
-    const move = MOVES_MAP[moveId];
-    let basePP = move && typeof move.basePP === 'number' ? move.basePP : 0;
-    // Gen III: Each PP Up increases max PP by 20% of basePP, up to 3 PP Ups (max 60% increase)
-    let maxPP = basePP > 0 ? Math.floor(basePP * (1 + 0.2 * Math.min(ppUps, 3))) : 0;
-    // Clamp to 255 (1 byte)
-    A[8 + i] = Math.max(0, Math.min(maxPP, 255));
+    A[8 + i] = getMoveMaxPP(cfg.moves[i], cfg.pps[i]);
   }
 
   // ---- E (EVs & Condition) ----
@@ -356,12 +349,7 @@ export function buildDecryptedPokemonFile(cfg){
   writeU16LE(A, 4, (cfg.moves[2] ?? 0) & 0xFFFF);
   writeU16LE(A, 6, (cfg.moves[3] ?? 0) & 0xFFFF);
   for (let i = 0; i < 4; i++) {
-    const moveId = cfg.moves[i] ?? 0;
-    const ppUps = cfg.pps[i] ?? 0;
-    const move = MOVES_MAP[moveId];
-    let basePP = move && typeof move.basePP === 'number' ? move.basePP : 0;
-    let maxPP = basePP > 0 ? Math.floor(basePP * (1 + 0.2 * Math.min(ppUps, 3))) : 0;
-    A[8 + i] = Math.max(0, Math.min(maxPP, 255));
+    A[8 + i] = getMoveMaxPP(cfg.moves[i], cfg.pps[i]);
   }
 
   // E
@@ -1194,6 +1182,7 @@ export function parsePokemonBytes(hexString) {
     friendship,
     pps,
     moves,
+    currentPP: Array.from(A.subarray(8, 12)),
     evs,
     contest,
     pokerusStatus,

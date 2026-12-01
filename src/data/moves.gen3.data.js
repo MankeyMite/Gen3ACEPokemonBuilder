@@ -1,5 +1,6 @@
 // Auto-generated JS module wrapper for moves.gen3.json
 // This exports the full moves array as the default export to avoid JSON import/assert issues
+// Gen III battle stats are checked against pret/pokeemerald's src/data/battle_moves.h.
 
 export default [
   {
@@ -179,7 +180,7 @@ export default [
     "Category": "Status",
     "PP": 20,
     "Power": "—",
-    "Accuracy": "∞%",
+    "Accuracy": "100%",
     "Gen": "I"
   },
   {
@@ -199,7 +200,7 @@ export default [
     "Category": "Physical",
     "PP": 20,
     "Power": 15,
-    "Accuracy": "85%",
+    "Accuracy": "75%",
     "Gen": "I"
   },
   {
@@ -349,7 +350,7 @@ export default [
     "Category": "Physical",
     "PP": 20,
     "Power": 15,
-    "Accuracy": "90%",
+    "Accuracy": "85%",
     "Gen": "I"
   },
   {
@@ -419,7 +420,7 @@ export default [
     "Category": "Physical",
     "PP": 20,
     "Power": 14,
-    "Accuracy": "95%",
+    "Accuracy": "85%",
     "Gen": "I"
   },
   {
@@ -459,7 +460,7 @@ export default [
     "Category": "Status",
     "PP": 20,
     "Power": "—",
-    "Accuracy": "∞%",
+    "Accuracy": "100%",
     "Gen": "I"
   },
   {
@@ -499,7 +500,7 @@ export default [
     "Category": "Status",
     "PP": 20,
     "Power": "—",
-    "Accuracy": "100%",
+    "Accuracy": "55%",
     "Gen": "I"
   },
   {
@@ -528,7 +529,7 @@ export default [
     "Type": "Fire",
     "Category": "Special",
     "PP": 15,
-    "Power": 90,
+    "Power": 95,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -558,7 +559,7 @@ export default [
     "Type": "Water",
     "Category": "Special",
     "PP": 5,
-    "Power": 110,
+    "Power": 120,
     "Accuracy": "80%",
     "Gen": "I"
   },
@@ -568,7 +569,7 @@ export default [
     "Type": "Water",
     "Category": "Special",
     "PP": 15,
-    "Power": 90,
+    "Power": 95,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -578,7 +579,7 @@ export default [
     "Type": "Ice",
     "Category": "Special",
     "PP": 10,
-    "Power": 90,
+    "Power": 95,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -588,7 +589,7 @@ export default [
     "Type": "Ice",
     "Category": "Special",
     "PP": 5,
-    "Power": 110,
+    "Power": 120,
     "Accuracy": "70%",
     "Gen": "I"
   },
@@ -798,7 +799,7 @@ export default [
     "Type": "Grass",
     "Category": "Special",
     "PP": 20,
-    "Power": 120,
+    "Power": 70,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -828,8 +829,8 @@ export default [
     "Type": "Fire",
     "Category": "Special",
     "PP": 15,
-    "Power": 35,
-    "Accuracy": "85%",
+    "Power": 15,
+    "Accuracy": "70%",
     "Gen": "I"
   },
   {
@@ -848,7 +849,7 @@ export default [
     "Type": "Electric",
     "Category": "Special",
     "PP": 15,
-    "Power": 90,
+    "Power": 95,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -859,7 +860,7 @@ export default [
     "Category": "Status",
     "PP": 20,
     "Power": "—",
-    "Accuracy": "90%",
+    "Accuracy": "100%",
     "Gen": "I"
   },
   {
@@ -868,7 +869,7 @@ export default [
     "Type": "Electric",
     "Category": "Special",
     "PP": 10,
-    "Power": 110,
+    "Power": 120,
     "Accuracy": "70%",
     "Gen": "I"
   },
@@ -908,7 +909,7 @@ export default [
     "Type": "Ground",
     "Category": "Physical",
     "PP": 10,
-    "Power": 80,
+    "Power": 60,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -919,7 +920,7 @@ export default [
     "Category": "Status",
     "PP": 10,
     "Power": "—",
-    "Accuracy": "90%",
+    "Accuracy": "85%",
     "Gen": "I"
   },
   {
@@ -1218,7 +1219,7 @@ export default [
     "Type": "Ghost",
     "Category": "Physical",
     "PP": 30,
-    "Power": 30,
+    "Power": 20,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -1228,7 +1229,7 @@ export default [
     "Type": "Poison",
     "Category": "Special",
     "PP": 20,
-    "Power": 30,
+    "Power": 20,
     "Accuracy": "70%",
     "Gen": "I"
   },
@@ -1279,7 +1280,7 @@ export default [
     "Category": "Physical",
     "PP": 10,
     "Power": 35,
-    "Accuracy": "85%",
+    "Accuracy": "75%",
     "Gen": "I"
   },
   {
@@ -1298,7 +1299,7 @@ export default [
     "Type": "Normal",
     "Category": "Physical",
     "PP": 15,
-    "Power": 130,
+    "Power": 100,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -1358,7 +1359,7 @@ export default [
     "Type": "Fighting",
     "Category": "Physical",
     "PP": 20,
-    "Power": 130,
+    "Power": 85,
     "Accuracy": "90%",
     "Gen": "I"
   },
@@ -1369,7 +1370,7 @@ export default [
     "Category": "Status",
     "PP": 30,
     "Power": "—",
-    "Accuracy": "100%",
+    "Accuracy": "75%",
     "Gen": "I"
   },
   {
@@ -1389,7 +1390,7 @@ export default [
     "Category": "Status",
     "PP": 40,
     "Power": "—",
-    "Accuracy": "90%",
+    "Accuracy": "55%",
     "Gen": "I"
   },
   {
@@ -1448,7 +1449,7 @@ export default [
     "Type": "Water",
     "Category": "Special",
     "PP": 30,
-    "Power": 40,
+    "Power": 20,
     "Accuracy": "100%",
     "Gen": "I"
   },
@@ -1479,7 +1480,7 @@ export default [
     "Category": "Status",
     "PP": 20,
     "Power": "—",
-    "Accuracy": "100%",
+    "Accuracy": "70%",
     "Gen": "I"
   },
   {
@@ -1489,7 +1490,7 @@ export default [
     "Category": "Special",
     "PP": 15,
     "Power": "—",
-    "Accuracy": "100%",
+    "Accuracy": "80%",
     "Gen": "I"
   },
   {
@@ -1518,8 +1519,8 @@ export default [
     "Type": "Water",
     "Category": "Physical",
     "PP": 10,
-    "Power": 100,
-    "Accuracy": "90%",
+    "Power": 90,
+    "Accuracy": "85%",
     "Gen": "I"
   },
   {
@@ -1649,7 +1650,7 @@ export default [
     "Category": "Physical",
     "PP": 1,
     "Power": 50,
-    "Accuracy": "∞%",
+    "Accuracy": "100%",
     "Gen": "I"
   },
   {
@@ -1678,7 +1679,7 @@ export default [
     "Type": "Dark",
     "Category": "Physical",
     "PP": 10,
-    "Power": 60,
+    "Power": 40,
     "Accuracy": "100%",
     "Gen": "II"
   },
@@ -1728,14 +1729,14 @@ export default [
     "Type": "Normal",
     "Category": "Special",
     "PP": 15,
-    "Power": 50,
+    "Power": 40,
     "Accuracy": "100%",
     "Gen": "II"
   },
   {
     "": 174,
     "Move": "Curse",
-    "Type": "Ghost",
+    "Type": "???",
     "Category": "Status",
     "PP": 10,
     "Power": "—",
@@ -1779,7 +1780,7 @@ export default [
     "Category": "Status",
     "PP": 40,
     "Power": "—",
-    "Accuracy": "100%",
+    "Accuracy": "85%",
     "Gen": "II"
   },
   {
@@ -1839,7 +1840,7 @@ export default [
     "Category": "Status",
     "PP": 10,
     "Power": "—",
-    "Accuracy": "100%",
+    "Accuracy": "90%",
     "Gen": "II"
   },
   {
@@ -1918,7 +1919,7 @@ export default [
     "Type": "Electric",
     "Category": "Special",
     "PP": 5,
-    "Power": 120,
+    "Power": 100,
     "Accuracy": "50%",
     "Gen": "II"
   },
@@ -1929,7 +1930,7 @@ export default [
     "Category": "Status",
     "PP": 40,
     "Power": "—",
-    "Accuracy": "∞%",
+    "Accuracy": "100%",
     "Gen": "II"
   },
   {
@@ -1979,7 +1980,7 @@ export default [
     "Category": "Physical",
     "PP": 10,
     "Power": 25,
-    "Accuracy": "90%",
+    "Accuracy": "80%",
     "Gen": "II"
   },
   {
@@ -1998,7 +1999,7 @@ export default [
     "Type": "Dragon",
     "Category": "Physical",
     "PP": 15,
-    "Power": 120,
+    "Power": 90,
     "Accuracy": "100%",
     "Gen": "II"
   },
@@ -2018,7 +2019,7 @@ export default [
     "Type": "Grass",
     "Category": "Special",
     "PP": 5,
-    "Power": 75,
+    "Power": 60,
     "Accuracy": "100%",
     "Gen": "II"
   },
@@ -2069,7 +2070,7 @@ export default [
     "Category": "Status",
     "PP": 15,
     "Power": "—",
-    "Accuracy": "85%",
+    "Accuracy": "90%",
     "Gen": "II"
   },
   {
@@ -2098,7 +2099,7 @@ export default [
     "Type": "Bug",
     "Category": "Physical",
     "PP": 20,
-    "Power": 40,
+    "Power": 10,
     "Accuracy": "95%",
     "Gen": "II"
   },
@@ -2368,7 +2369,7 @@ export default [
     "Type": "Normal",
     "Category": "Special",
     "PP": 15,
-    "Power": 60,
+    "Power": "—",
     "Accuracy": "100%",
     "Gen": "II"
   },
@@ -2478,8 +2479,8 @@ export default [
     "Type": "Psychic",
     "Category": "Special",
     "PP": 15,
-    "Power": 120,
-    "Accuracy": "100%",
+    "Power": 80,
+    "Accuracy": "90%",
     "Gen": "II"
   },
   {
@@ -2488,7 +2489,7 @@ export default [
     "Type": "Fighting",
     "Category": "Physical",
     "PP": 15,
-    "Power": 40,
+    "Power": 20,
     "Accuracy": "100%",
     "Gen": "II"
   },
@@ -2498,8 +2499,8 @@ export default [
     "Type": "Water",
     "Category": "Special",
     "PP": 15,
-    "Power": 35,
-    "Accuracy": "85%",
+    "Power": 15,
+    "Accuracy": "70%",
     "Gen": "II"
   },
   {
@@ -2528,7 +2529,7 @@ export default [
     "Type": "Normal",
     "Category": "Special",
     "PP": 10,
-    "Power": 90,
+    "Power": 50,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -2568,7 +2569,7 @@ export default [
     "Type": "Fire",
     "Category": "Special",
     "PP": 10,
-    "Power": 95,
+    "Power": 100,
     "Accuracy": "90%",
     "Gen": "III"
   },
@@ -2609,7 +2610,7 @@ export default [
     "Category": "Status",
     "PP": 15,
     "Power": "—",
-    "Accuracy": "85%",
+    "Accuracy": "75%",
     "Gen": "III"
   },
   {
@@ -2648,7 +2649,7 @@ export default [
     "Type": "Normal",
     "Category": "Physical",
     "PP": 10,
-    "Power": 70,
+    "Power": 60,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -2908,7 +2909,7 @@ export default [
     "Type": "Water",
     "Category": "Physical",
     "PP": 10,
-    "Power": 80,
+    "Power": 60,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -2948,7 +2949,7 @@ export default [
     "Type": "Psychic",
     "Category": "Special",
     "PP": 5,
-    "Power": 95,
+    "Power": 70,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -2958,7 +2959,7 @@ export default [
     "Type": "Psychic",
     "Category": "Special",
     "PP": 5,
-    "Power": 95,
+    "Power": 70,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -3088,8 +3089,8 @@ export default [
     "Type": "Steel",
     "Category": "Physical",
     "PP": 10,
-    "Power": 90,
-    "Accuracy": "90%",
+    "Power": 100,
+    "Accuracy": "85%",
     "Gen": "III"
   },
   {
@@ -3138,7 +3139,7 @@ export default [
     "Type": "Flying",
     "Category": "Special",
     "PP": 25,
-    "Power": 60,
+    "Power": 55,
     "Accuracy": "95%",
     "Gen": "III"
   },
@@ -3148,7 +3149,7 @@ export default [
     "Type": "Fire",
     "Category": "Special",
     "PP": 5,
-    "Power": 130,
+    "Power": 140,
     "Accuracy": "90%",
     "Gen": "III"
   },
@@ -3159,7 +3160,7 @@ export default [
     "Category": "Status",
     "PP": 40,
     "Power": "—",
-    "Accuracy": "∞%",
+    "Accuracy": "100%",
     "Gen": "III"
   },
   {
@@ -3168,8 +3169,8 @@ export default [
     "Type": "Rock",
     "Category": "Physical",
     "PP": 10,
-    "Power": 60,
-    "Accuracy": "95%",
+    "Power": 50,
+    "Accuracy": "80%",
     "Gen": "III"
   },
   {
@@ -3278,8 +3279,8 @@ export default [
     "Type": "Ground",
     "Category": "Physical",
     "PP": 15,
-    "Power": 35,
-    "Accuracy": "85%",
+    "Power": 15,
+    "Accuracy": "70%",
     "Gen": "III"
   },
   {
@@ -3298,7 +3299,7 @@ export default [
     "Type": "Water",
     "Category": "Special",
     "PP": 10,
-    "Power": 90,
+    "Power": 95,
     "Accuracy": "85%",
     "Gen": "III"
   },
@@ -3308,7 +3309,7 @@ export default [
     "Type": "Grass",
     "Category": "Physical",
     "PP": 30,
-    "Power": 25,
+    "Power": 10,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -3328,7 +3329,7 @@ export default [
     "Type": "Ice",
     "Category": "Physical",
     "PP": 30,
-    "Power": 25,
+    "Power": 10,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -3478,7 +3479,7 @@ export default [
     "Type": "Grass",
     "Category": "Physical",
     "PP": 15,
-    "Power": 90,
+    "Power": 70,
     "Accuracy": "100%",
     "Gen": "III"
   },
@@ -3499,7 +3500,7 @@ export default [
     "Category": "Physical",
     "PP": 10,
     "Power": 25,
-    "Accuracy": "90%",
+    "Accuracy": "80%",
     "Gen": "III"
   },
   {
@@ -3528,8 +3529,8 @@ export default [
     "Type": "Steel",
     "Category": "Special",
     "PP": 5,
-    "Power": 140,
-    "Accuracy": "100%",
+    "Power": 120,
+    "Accuracy": "85%",
     "Gen": "III"
   },
   {
