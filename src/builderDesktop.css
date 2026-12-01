@@ -662,32 +662,32 @@ main.layout-vertical .builder-workbench > .card {
 .builder-desktop .move-type {
   padding: 0.15rem 0.45rem;
   border-radius: 0.4rem;
-  background: color-mix(in srgb, var(--move-type-color, #c3d1dc) 24%, var(--desktop-inset));
+  background: color-mix(in srgb, var(--pokemon-type-color, #c3d1dc) 24%, var(--desktop-inset));
   font-size: 0.7rem;
   text-transform: uppercase;
 }
 
-.move-type {
-  color: var(--move-type-color, #c3d1dc);
+.pokemon-type {
+  color: var(--pokemon-type-color, #c3d1dc);
   font-weight: 700;
 }
 
-.move-type[data-type="grass"] { --move-type-color: #a9de8c; }
-.move-type[data-type="fire"] { --move-type-color: #ffab83; }
-.move-type[data-type="water"] { --move-type-color: #8ec5ff; }
-.move-type[data-type="electric"] { --move-type-color: #f5dc78; }
-.move-type[data-type="ice"] { --move-type-color: #a5e3ef; }
-.move-type[data-type="fighting"] { --move-type-color: #f39b92; }
-.move-type[data-type="poison"] { --move-type-color: #dfa9ec; }
-.move-type[data-type="ground"] { --move-type-color: #e8be82; }
-.move-type[data-type="flying"] { --move-type-color: #bdb9f5; }
-.move-type[data-type="psychic"] { --move-type-color: #ff9bc7; }
-.move-type[data-type="bug"] { --move-type-color: #c8dd81; }
-.move-type[data-type="rock"] { --move-type-color: #deca91; }
-.move-type[data-type="ghost"] { --move-type-color: #c8afea; }
-.move-type[data-type="dragon"] { --move-type-color: #bca6ff; }
-.move-type[data-type="dark"] { --move-type-color: #c7b4aa; }
-.move-type[data-type="steel"] { --move-type-color: #bacbdc; }
+.pokemon-type[data-type="grass"] { --pokemon-type-color: #a9de8c; }
+.pokemon-type[data-type="fire"] { --pokemon-type-color: #ffab83; }
+.pokemon-type[data-type="water"] { --pokemon-type-color: #8ec5ff; }
+.pokemon-type[data-type="electric"] { --pokemon-type-color: #f5dc78; }
+.pokemon-type[data-type="ice"] { --pokemon-type-color: #a5e3ef; }
+.pokemon-type[data-type="fighting"] { --pokemon-type-color: #f39b92; }
+.pokemon-type[data-type="poison"] { --pokemon-type-color: #dfa9ec; }
+.pokemon-type[data-type="ground"] { --pokemon-type-color: #e8be82; }
+.pokemon-type[data-type="flying"] { --pokemon-type-color: #bdb9f5; }
+.pokemon-type[data-type="psychic"] { --pokemon-type-color: #ff9bc7; }
+.pokemon-type[data-type="bug"] { --pokemon-type-color: #c8dd81; }
+.pokemon-type[data-type="rock"] { --pokemon-type-color: #deca91; }
+.pokemon-type[data-type="ghost"] { --pokemon-type-color: #c8afea; }
+.pokemon-type[data-type="dragon"] { --pokemon-type-color: #bca6ff; }
+.pokemon-type[data-type="dark"] { --pokemon-type-color: #c7b4aa; }
+.pokemon-type[data-type="steel"] { --pokemon-type-color: #bacbdc; }
 
 .builder-desktop .move-list .autocomplete-wrapper {
   grid-column: 1 / -1;
@@ -1333,7 +1333,7 @@ main.layout-vertical .builder-workbench > .card {
 .builder-desktop .builder-preview {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.75rem;
   padding: clamp(0.85rem, 1.4vw, 1.3rem);
 }
 
@@ -1409,18 +1409,102 @@ main.layout-vertical .builder-workbench > .card {
   letter-spacing: -0.03em;
 }
 
-.builder-preview-name-row span,
+.builder-preview-identity {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.builder-preview-level,
 .builder-preview-detail {
   color: var(--muted);
   font-size: 0.85rem;
 }
 
-.builder-preview-name-row span {
+.builder-preview-level {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
   white-space: nowrap;
 }
 
+.builder-preview-gender {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+}
+
+.builder-preview-gender[data-gender="male"] { color: #8ec5ff; }
+.builder-preview-gender[data-gender="female"] { color: #ffa9cc; }
+
+.builder-preview-gender::before,
+.builder-preview-gender::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.builder-preview-gender::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.builder-preview-gender[data-gender="female"]::before {
+  top: 0;
+  left: 3px;
+}
+
+.builder-preview-gender[data-gender="female"]::after {
+  bottom: 0;
+  left: 4px;
+  width: 8px;
+  height: 7px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center 3px / 100% 2px no-repeat;
+}
+
+.builder-preview-gender[data-gender="male"]::before {
+  bottom: 0;
+  left: 0;
+}
+
+.builder-preview-gender[data-gender="male"]::after {
+  top: 1px;
+  right: 1px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  background: linear-gradient(135deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) border-box;
+}
+
+.builder-preview-types:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.builder-preview-types .pokemon-type {
+  padding: 0.12rem 0.55rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--pokemon-type-color, #c3d1dc) 30%, var(--desktop-inset));
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.builder-preview-details:not([hidden]) {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--label);
+  font-size: 0.85rem;
+}
+
 .builder-preview-detail {
-  margin: 0.34rem 0 0;
+  margin: 0;
 }
 
 .builder-preview-detail:empty {
@@ -1444,16 +1528,11 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-preview-equipment {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .builder-preview-equipment > div {
-  padding: 0.42rem 0.55rem;
-}
-
-.builder-preview-equipment > div + div {
-  border-left: 1px solid var(--border-soft);
-  text-align: center;
+  padding: 0.55rem;
 }
 
 .builder-preview :is(dd, dl) {
@@ -1466,8 +1545,18 @@ main.layout-vertical .builder-workbench > .card {
   font-variant-numeric: tabular-nums;
 }
 
+.builder-preview-details dd {
+  margin-top: 0.1rem;
+  font-weight: 550;
+}
+
+.builder-preview-equipment dd,
+.builder-preview-experience dd {
+  font-size: 0.95rem;
+}
+
 .builder-preview-equipment dd {
-  margin-top: 0.12rem;
+  margin-top: 0.2rem;
   overflow-wrap: anywhere;
 }
 
@@ -1475,7 +1564,7 @@ main.layout-vertical .builder-workbench > .card {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, auto);
   grid-auto-flow: column;
-  padding: 0.24rem 0;
+  padding: 0.3rem 0;
 }
 
 .builder-preview-stats > div,
@@ -1490,12 +1579,8 @@ main.layout-vertical .builder-workbench > .card {
   padding: 0.23rem 0.55rem;
 }
 
-.builder-preview-stats > div:nth-child(n + 4) {
-  border-left: 1px solid var(--border-soft);
-}
-
 .builder-preview-experience {
-  padding: 0.5rem 0.55rem 0.42rem;
+  padding: 0.55rem 0.55rem 0.6rem;
 }
 
 .builder-preview-experience progress {
@@ -1528,7 +1613,7 @@ main.layout-vertical .builder-workbench > .card {
 
 .builder-preview-experience dl {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.4rem;
 }
 
 .builder-preview-status {

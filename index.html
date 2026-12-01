@@ -2751,7 +2751,7 @@
           <div class="move-row">
             <div class="move-card-heading">
               <label for="move1-input">Move 1</label>
-              <span id="move1Type" class="move-type" hidden></span>
+              <span id="move1Type" class="move-type pokemon-type" hidden></span>
             </div>
             <select id="move1"></select>
             <span id="move1LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
@@ -2777,7 +2777,7 @@
           <div class="move-row">
             <div class="move-card-heading">
               <label for="move2-input">Move 2</label>
-              <span id="move2Type" class="move-type" hidden></span>
+              <span id="move2Type" class="move-type pokemon-type" hidden></span>
             </div>
             <select id="move2"></select>
             <span id="move2LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
@@ -2803,7 +2803,7 @@
           <div class="move-row">
             <div class="move-card-heading">
               <label for="move3-input">Move 3</label>
-              <span id="move3Type" class="move-type" hidden></span>
+              <span id="move3Type" class="move-type pokemon-type" hidden></span>
             </div>
             <select id="move3"></select>
             <span id="move3LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
@@ -2829,7 +2829,7 @@
           <div class="move-row">
             <div class="move-card-heading">
               <label for="move4-input">Move 4</label>
-              <span id="move4Type" class="move-type" hidden></span>
+              <span id="move4Type" class="move-type pokemon-type" hidden></span>
             </div>
             <select id="move4"></select>
             <span id="move4LegalityFlag" class="move-legality-flag inline-tooltip" hidden>
@@ -3557,10 +3557,20 @@
       <div class="builder-preview-identity">
         <div class="builder-preview-name-row">
           <h3 id="builderPreviewName">No Pokémon selected</h3>
-          <span id="builderPreviewLevel"></span>
+          <div class="builder-preview-level">
+            <span id="builderPreviewGender" class="builder-preview-gender" role="img" hidden></span>
+            <span id="builderPreviewLevel"></span>
+          </div>
         </div>
+        <div id="builderPreviewTypes" class="builder-preview-types" role="group" aria-label="Types" hidden>
+          <span class="pokemon-type" hidden></span>
+          <span class="pokemon-type" hidden></span>
+        </div>
+        <dl id="builderPreviewDetails" class="builder-preview-details" hidden>
+          <div><dt>Ability</dt><dd id="builderPreviewAbility"></dd></div>
+          <div><dt>Origin</dt><dd id="builderPreviewOrigin"></dd></div>
+        </dl>
         <p id="builderPreviewTraits" class="builder-preview-detail"></p>
-        <p id="builderPreviewOrigin" class="builder-preview-detail"></p>
       </div>
       <dl class="builder-preview-equipment">
         <div><dt>Held item</dt><dd id="builderPreviewItem">–</dd></div>

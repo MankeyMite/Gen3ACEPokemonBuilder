@@ -1,12 +1,13 @@
 import { getNationalDexNumber } from './data/nationalDex.gen3.js';
 import { getExpGroup } from './data/expGroups.gen3.js';
+import { SPECIES_TYPES } from './data/speciesTypes.gen3.js';
 import { GEN3_RIBBON_CONTROLS } from './domain/ribbonLegality.js';
 import { expForLevel } from './lib/exp.js';
 import { connectPhonePageControls } from './builderPhonePages.js';
 import { alignBase64PreviewGlyphs } from './lib/gen3/base64CodeDisplay.js';
 
 const desktopQuery = window.matchMedia('(min-width: 1000px)');
-const previewFields = new Set(['item-input', 'pokerusStatus', ...GEN3_RIBBON_CONTROLS.map(control => control.id)]);
+const previewFields = new Set(['gender', 'ability', 'item-input', 'pokerusStatus', ...GEN3_RIBBON_CONTROLS.map(control => control.id)]);
 const formatNumber = new Intl.NumberFormat();
 let selectStep;
 let syncProgress;
@@ -361,11 +362,33 @@ export function queueBuilderPreview() {
     get('builderPreviewName').textContent = name || (progress.originReady ? 'Imported Pokémon' : 'No Pokémon selected');
     get('builderPreviewNumber').textContent = dexNumber ? `#${String(dexNumber).padStart(3, '0')}` : '';
     get('builderPreviewLevel').textContent = hasEncounter ? `Lv. ${level}` : '';
+    const gender = hasEncounter ? get('gender').value : '';
+    const genderLabel = get('builderPreviewGender');
+    genderLabel.dataset.gender = gender;
+    genderLabel.hidden = gender !== 'male' && gender !== 'female';
+    genderLabel.ariaLabel = genderLabel.hidden ? null : optionText('gender');
+
+    const types = SPECIES_TYPES[speciesId] ?? [];
+    const typeGroup = get('builderPreviewTypes');
+    typeGroup.hidden = !types.length;
+    for (const [index, badge] of Array.from(typeGroup.children).entries()) {
+      const type = types[index] || '';
+      badge.hidden = !type;
+      badge.textContent = type;
+      badge.dataset.type = type.toLowerCase();
+    }
+
+    const ability = hasEncounter ? optionText('ability') : '';
+    const method = get('pokemonOrigin').value === 'hatched' ? 'Hatched' : optionText('pokemonOrigin');
+    const origin = hasEncounter ? [method, optionText('originGame')].filter(Boolean).join(' · ') : '';
+    get('builderPreviewDetails').hidden = !ability && !origin;
+    for (const [id, value] of [['builderPreviewAbility', ability], ['builderPreviewOrigin', origin]]) {
+      const detail = get(id);
+      detail.textContent = value;
+      detail.parentElement.hidden = !value;
+    }
     get('builderPreviewTraits').textContent = hasEncounter
-      ? [optionText('nature'), optionText('ability'), get('shiny').checked && 'Shiny'].filter(Boolean).join(' · ')
-      : '';
-    get('builderPreviewOrigin').textContent = hasEncounter
-      ? [optionText('pokemonOrigin'), optionText('originGame')].filter(Boolean).join(' · ')
+      ? [optionText('nature'), get('shiny').checked && 'Shiny'].filter(Boolean).join(' · ')
       : '';
 
     for (const stat of preview.querySelectorAll('[data-stat-source]')) {
