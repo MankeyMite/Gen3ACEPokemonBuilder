@@ -215,7 +215,6 @@ const PKHEX_ENVIRONMENT = Object.freeze({
 });
 let pkhexLegalityEnvironment = PKHEX_ENVIRONMENT.GBA_CARTRIDGE;
 let pkhexGenerationToken = 0;
-let pkhexVerificationState = 'idle';
 let latestPkhexResult = null;
 let latestPkhexAttempt = null;
 
@@ -240,14 +239,13 @@ function setPkhexLegalityEnvironment(environment) {
   pkhexLegalityEnvironment = environment;
 }
 
-function renderPkhexVerificationStatus(state, result = latestPkhexResult) {
+function renderPkhexVerificationStatus(state) {
   const container = document.getElementById('pkhexVerificationStatus');
   const label = document.getElementById('pkhexVerificationText');
   const reportButton = document.getElementById('pkhexReportBtn');
   const retryButton = document.getElementById('pkhexRetryBtn');
   if (!container || !label || !reportButton || !retryButton) return;
 
-  pkhexVerificationState = state;
   container.dataset.state = state;
   container.hidden = state === 'idle';
   reportButton.hidden = true;
@@ -264,13 +262,9 @@ function renderPkhexVerificationStatus(state, result = latestPkhexResult) {
   } else if (state === 'unavailable') {
     label.textContent = '⚠ PKHeX verification unavailable';
     retryButton.hidden = !latestPkhexAttempt;
-  } else if (state === 'stale') {
-    label.textContent = '○ Verification outdated';
-    reportButton.hidden = !result;
   } else {
     label.textContent = '';
   }
-  queueBuilderPreview();
 }
 
 function formatPkhexEnvironment(environment) {
@@ -348,8 +342,7 @@ function openPkhexLegalityReport(event) {
 
   const verified = isFullyPkhexVerified(latestPkhexResult);
   const checksum = isPkhexChecksumValid(latestPkhexResult);
-  const staleSuffix = pkhexVerificationState === 'stale' ? ' (outdated)' : '';
-  setPkhexReportValue('pkhexReportResult', `${verified ? 'Verified' : 'Failed'}${staleSuffix}`);
+  setPkhexReportValue('pkhexReportResult', verified ? 'Verified' : 'Failed');
   setPkhexReportValue('pkhexReportEnvironment', formatPkhexEnvironment(latestPkhexResult.environment));
   setPkhexReportValue('pkhexReportVersion', latestPkhexResult.pkhexVersion || 'Unknown');
   setPkhexReportValue('pkhexReportChecksum', checksum ? 'Valid' : 'Invalid');
@@ -385,23 +378,23 @@ function beginPkhexVerification(sourceBytes, environment = pkhexLegalityEnvironm
   const requestToken = ++pkhexGenerationToken;
   latestPkhexAttempt = { bytes: exactBytes.slice(), environment };
   latestPkhexResult = null;
-  renderPkhexVerificationStatus('checking', null);
+  renderPkhexVerificationStatus('checking');
 
   void validateExactStoredPokemon(exactBytes, environment)
     .then(result => {
       if (requestToken !== pkhexGenerationToken) return;
       if (!result || result.error) {
-        renderPkhexVerificationStatus('unavailable', null);
+        renderPkhexVerificationStatus('unavailable');
         return;
       }
 
       latestPkhexResult = result;
-      renderPkhexVerificationStatus(isFullyPkhexVerified(result) ? 'verified' : 'failed', result);
+      renderPkhexVerificationStatus(isFullyPkhexVerified(result) ? 'verified' : 'failed');
     })
     .catch(error => {
       if (requestToken !== pkhexGenerationToken) return;
       console.warn('PKHeX verification unavailable:', error);
-      renderPkhexVerificationStatus('unavailable', null);
+      renderPkhexVerificationStatus('unavailable');
     });
 }
 
@@ -410,24 +403,24 @@ function retryPkhexVerification() {
   beginPkhexVerification(latestPkhexAttempt.bytes, latestPkhexAttempt.environment);
 }
 
-function markPkhexVerificationStale() {
-  if (pkhexVerificationState === 'idle' || pkhexVerificationState === 'stale') return;
+function clearPkhexVerification() {
   pkhexGenerationToken += 1;
   latestPkhexAttempt = null;
-  renderPkhexVerificationStatus('stale', latestPkhexResult);
+  latestPkhexResult = null;
+  pkhexReportTrigger = null;
+  closePkhexLegalityReport();
+  renderPkhexVerificationStatus('idle');
+  setPkhexReportValue('pkhexReportResult', 'Not checked');
+  setPkhexReportValue('pkhexReportEnvironment', 'Unknown');
+  setPkhexReportValue('pkhexReportVersion', 'Unknown');
+  setPkhexReportValue('pkhexReportChecksum', 'Unknown');
+  setPkhexReportValue('pkhexVerboseReport', '');
+  renderPkhexChecks(null);
+  $('#pkhexStructuredChecks').open = false;
 }
 
-function markGeneratedCodeFresh() {
-  hasGeneratedCode = true;
-  const warning = document.getElementById('generatedCodeStaleWarning');
-  if (warning) warning.hidden = true;
-}
-
-function markGeneratedCodeStale() {
-  if (!hasGeneratedCode) return;
-  const warning = document.getElementById('generatedCodeStaleWarning');
-  if (warning) warning.hidden = false;
-  markPkhexVerificationStale();
+function invalidateGeneratedOutputs() {
+  if (hasGeneratedCode) clearGeneratedOutputs();
 }
 
 function getProfileEncounterSignature() {
@@ -509,7 +502,7 @@ function applyActiveProfileTrainerDefaults({ force = false } = {}) {
   setValue('otName', String(identity.otName || '').slice(0, maxOtLength > 0 ? maxOtLength : 7));
 
   if (changed) {
-    markGeneratedCodeStale();
+    invalidateGeneratedOutputs();
     try { _validateForm?.(); } catch (error) {}
   }
   return changed;
@@ -650,7 +643,7 @@ function randomizeHatchedIvs() {
   updateStatGraph();
   try { _validateForm?.(); } catch (e) {}
   try { updateLegalityStatus(); } catch (e) {}
-  markGeneratedCodeStale();
+  invalidateGeneratedOutputs();
 }
 
     // Apply event-level defaults (TID/SID, OT name per language, shiny lock, origin, met location/level, ball, fateful flag, default PID)
@@ -3069,6 +3062,7 @@ function createAutocomplete(selectEl, list, opts = {}) {
   
   function selectItem(item) {
     if (itemIsDisabled(item)) return;
+    if (selectedId !== item.id) invalidateGeneratedOutputs();
     selectedId = item.id;
     input.value = item.name;
     hideDropdown();
@@ -3102,6 +3096,7 @@ function createAutocomplete(selectEl, list, opts = {}) {
   
   // Event listeners
   input.addEventListener('input', () => {
+    if (selectedId) invalidateGeneratedOutputs();
     selectedId = '';
     openDropdown(filterItems(input.value));
   });
@@ -3288,6 +3283,11 @@ function syncSetupOriginGameSelector() {
 
   const shouldShow = currentEncounterMode === 'hatched' || currentEncounterMode === 'wild';
   row.hidden = !shouldShow;
+  const summary = document.getElementById('originGameSummary');
+  summary.value = originGameSelect.selectedOptions[0]?.textContent.trim() ?? '';
+  summary.hidden = !shouldShow;
+  originGameSelect.hidden = shouldShow;
+  document.getElementById('originGameDetailLabel').htmlFor = shouldShow ? summary.id : originGameSelect.id;
   if (!shouldShow) return;
 
   setupSelect.replaceChildren();
@@ -4659,6 +4659,9 @@ function boot(){
     const stage = document.getElementById('builderSetupStage');
     const guidance = document.getElementById('builderSetupGuidance');
     const basicsCard = document.getElementById('basicsCard');
+    for (const select of stage.querySelectorAll('.builder-exact-select > select')) {
+      select.nextElementSibling.textContent = select.selectedOptions[0]?.textContent.trim() ?? '';
+    }
 
     document.body.classList.toggle('builder-setup-pending', !resolved);
     stage?.classList.toggle('is-complete', resolved);
@@ -6689,6 +6692,7 @@ function boot(){
           return;
         }
       }
+      if (manualOverrideActive !== e.target.checked) invalidateGeneratedOutputs();
       manualOverrideActive = e.target.checked;
       syncLegalModeToggle();
       // Clear PID Finder locks when override is toggled
@@ -6756,22 +6760,17 @@ function boot(){
     const el = document.getElementById('encounterModeDescription');
     if (!el) return;
     const map = {
-      hatched: {label: 'Hatched / evolved from an Egg', color: '#10b981', text: 'Use this for Pokémon hatched from an Egg or evolved from one. Egg-origin met data and legality rules are applied; customizable trainer and PID fields remain available where legal.'},
-      static: {label: 'Static encounter', color: '#f59e0b', text: 'Choose the exact starter, fossil, gift, Game Corner, stationary, legendary, or ticket encounter. Its game, location, level, ball, and other fixed values are applied by the existing static preset logic.'},
-      roamer: {label: 'Roamer', color: '#e879f9', text: 'Roaming legendaries (Latios, Latias, Raikou, Entei, Suicune). Uses Method 1 PID generation. Non-Emerald roamers have the IV truncation bug (only HP and partial ATK IVs are kept; DEF/SPE/SPA/SPD are forced to 0).'},
-      wild: {label: 'Wild-caught / evolved from wild', color: '#60a5fa', text: 'Use this for a wild-caught Pokémon or one evolved from a wild ancestor. Origin game, location, level, encounter-slot, and Method H filtering continue to use the existing wild encounter data.'},
-      mystery: {label: 'Mystery Gift', color: '#ef476f', text: 'Choose the exact distribution for this Pokémon. Fixed OT, IDs, language, level, ball, fateful flag, moves, PID method, and shiny rules are applied from the existing event data.'},
-      cxd_shadow: {label: 'Pokémon Colosseum / XD', color: '#a78bfa', text: 'Choose the exact Shadow, starter, gift, e-Reader, or Poké Spot encounter. Its game, level, moves, flags, and RNG method are applied automatically.'},
-      cxd_trade: {label: 'In-Game Trade', color: '#38bdf8', text: 'Choose an NPC trade from Ruby, Sapphire, Emerald, FireRed, LeafGreen, or Pokémon XD. Handheld trades apply their fixed PID, IVs, trainer, nickname, and contest data; XD trades use the CXD finder for their correlated random values.'},
-      imported: {label: 'Imported', color: '#94a3b8', text: 'Pokémon imported from external data. Imported values are preserved, including unusual values. Editing a field keeps the other imported data intact.'}
+      hatched: {label: 'Hatched Pokémon', text: 'Use this for Pokémon hatched from an Egg or evolved from one. Egg-origin met data and legality rules are applied; customizable trainer and PID fields remain available where legal.'},
+      static: {label: 'Static encounter', text: 'Choose the exact starter, fossil, gift, Game Corner, stationary, legendary, or ticket encounter. Its game, location, level, ball, and other fixed values are applied by the existing static preset logic.'},
+      roamer: {label: 'Roamer', text: 'Roaming legendaries (Latios, Latias, Raikou, Entei, Suicune). Uses Method 1 PID generation. Non-Emerald roamers have the IV truncation bug (only HP and partial ATK IVs are kept; DEF/SPE/SPA/SPD are forced to 0).'},
+      wild: {label: 'Wild-caught / evolved from wild', text: 'Use this for a wild-caught Pokémon or one evolved from a wild ancestor. Origin game, location, level, encounter-slot, and Method H filtering continue to use the existing wild encounter data.'},
+      mystery: {label: 'Mystery Gift', text: 'Choose the exact distribution for this Pokémon. Fixed OT, IDs, language, level, ball, fateful flag, moves, PID method, and shiny rules are applied from the existing event data.'},
+      cxd_shadow: {label: 'Pokémon Colosseum / XD', text: 'Choose the exact Shadow, starter, gift, e-Reader, or Poké Spot encounter. Its game, level, moves, flags, and RNG method are applied automatically.'},
+      cxd_trade: {label: 'In-Game Trade', text: 'Choose an NPC trade from Ruby, Sapphire, Emerald, FireRed, LeafGreen, or Pokémon XD. Handheld trades apply their fixed PID, IVs, trainer, nickname, and contest data; XD trades use the CXD finder for their correlated random values.'},
+      imported: {label: 'Imported', text: 'Pokémon imported from external data. Imported values are preserved, including unusual values. Editing a field keeps the other imported data intact.'}
     };
-    const m = map[mode] || {label: '', color: '#94a3b8', text: ''};
-    el.innerHTML = '';
-    el.style.setProperty('--mode-accent', m.color);
-    const txt = document.createElement('span');
-    txt.className = 'mode-desc-text';
-    txt.textContent = m.text;
-    el.appendChild(txt);
+    el.textContent = map[mode]?.label ?? '';
+    el.title = map[mode]?.text ?? '';
   }
 
   _setEncounterModeDescription = setEncounterModeDescription;
@@ -6828,7 +6827,7 @@ function boot(){
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    markGeneratedCodeStale();
+    invalidateGeneratedOutputs();
   }
 
   // Lock trainer fields to the selected encounter's identity in Legal Mode.
@@ -10119,12 +10118,9 @@ function boot(){
         $('#hexOutput').value = toFormattedHex(new Uint8Array(pairs.slice(0, 80).map(pair => parseInt(pair, 16))));
       }
     }
-    if (generated.base64Text) {
-      setBase64OutputText(generated.base64Text);
-      setOutputTroubleshootingVisible(true);
-      hideBase64CharacterInspector();
-      markGeneratedCodeFresh();
-    }
+    setBase64OutputText(generated.base64Text);
+    hideBase64CharacterInspector();
+    hasGeneratedCode = Boolean(generated.base64Text || $('#hexOutput').value);
   }
 
   _captureProfileWorkspaceSnapshot = (bytes, base64Text) => {
@@ -11179,9 +11175,8 @@ function boot(){
   setOutputCodeTarget(outputCodeTarget);
 
   // Output help: prepare the clickable Metang sprite.
-  const codeHelpInline = $('#codeHelpInline');
   const codeHelpMetangSprite = $('#codeHelpMetangSprite');
-  if (codeHelpInline && codeHelpMetangSprite) {
+  if (codeHelpMetangSprite) {
     const metangOnlineSprite = getOnlineSpriteUrl('Metang', false);
     const metangLocalSprite = getSpritePath('Metang');
 
@@ -11194,8 +11189,6 @@ function boot(){
       }
       codeHelpMetangSprite.src = metangOnlineSprite || metangLocalSprite;
     }
-
-    setOutputTroubleshootingVisible(true);
   }
 
   const generateButton = $('#generateBtn');
@@ -11215,7 +11208,6 @@ function boot(){
   generateButton.addEventListener('pointerenter', preloadValidator);
   generateButton.addEventListener('focus', preloadValidator);
   $('#pkhexReportBtn')?.addEventListener('click', openPkhexLegalityReport);
-  $('#builderPreviewReport')?.addEventListener('click', openPkhexLegalityReport);
   $('#pkhexRetryBtn')?.addEventListener('click', retryPkhexVerification);
   $('#pkhexReportClose')?.addEventListener('click', closePkhexLegalityReport);
   document.getElementById('pkhexReportOverlay')?.addEventListener('click', event => {
@@ -11226,17 +11218,18 @@ function boot(){
       closePkhexLegalityReport();
     }
   });
-  const markStaleFromBuilderField = event => {
+  const clearOutputFromBuilderField = event => {
     const target = event.target;
     if (!target?.matches?.('input, select, textarea')) return;
     if (target.matches('.autocomplete-input')) return;
+    if (target.id === 'manualOverride') return; // The toggle clears output after confirmation.
     if (target.matches('.stat-ev-slider')) return; // The numeric EV input reports changes.
-    if (target.closest('#outputCard')) return;
-    if (!target.closest('#basicsCard, #builderDetailsCard')) return;
-    markGeneratedCodeStale();
+    if (target.closest('#outputCard, .encounter-browser-fields')) return;
+    if (!target.closest('#basicsCard, #builderDetailsCard, #builderPhoneDetailsContent')) return;
+    invalidateGeneratedOutputs();
   };
-  document.addEventListener('input', markStaleFromBuilderField);
-  document.addEventListener('change', markStaleFromBuilderField);
+  document.addEventListener('input', clearOutputFromBuilderField);
+  document.addEventListener('change', clearOutputFromBuilderField);
   $('#convertSwitchBoxBtn')?.addEventListener('click', convertSelectedSwitchBox);
   $('#undoSwitchBoxConversionsBtn')?.addEventListener('click', undoSwitchBoxConversions);
   $('#copyHexBtn').addEventListener('click', ()=> {
@@ -11412,7 +11405,7 @@ function boot(){
 
     const id = target.id || '';
     if (target.closest('#outputCard')) return;
-    const inDataCards = Boolean(target.closest('#basicsCard') || target.closest('#builderDetailsCard'));
+    const inDataCards = Boolean(target.closest('#basicsCard, #builderDetailsCard, #builderPhoneDetailsContent'));
     const shouldDirty = shouldMarkImportedDirtyFromEvent({
       event,
       suppressImportedDirtyTracking,
@@ -14113,14 +14106,6 @@ function setOutputCodeTarget(target, options = {}) {
   }
 }
 
-function setOutputTroubleshootingVisible(visible) {
-  const helper = document.getElementById('codeHelpInline');
-  if (!helper) return;
-  const show = Boolean(visible);
-  helper.hidden = !show;
-  helper.style.display = show ? 'inline-flex' : 'none';
-}
-
 function hideBase64CharacterInspector() {
   const inspector = document.getElementById('base64CharacterInspector');
   if (!inspector) return;
@@ -14255,6 +14240,8 @@ function setBase64OutputText(text) {
   renderBase64CodeDisplay(value);
   const phoneHex = $('#builderPhoneHexDisplay');
   const hex = $('#hexOutput')?.value.trim();
+  $('#copyBase64Btn').disabled = !value;
+  $('#copyHexBtn').disabled = !hex;
   phoneHex.replaceChildren(...(hex || 'Generate a code to see its hex here.').split('\n').map(line => {
     const row = document.createElement('span');
     row.textContent = line;
@@ -14299,24 +14286,15 @@ function inspectBase64DisplayCharacter(event) {
 }
 
 function clearGeneratedOutputs() {
-  markGeneratedCodeStale();
+  hasGeneratedCode = false;
+  clearPkhexVerification();
   resetManualSwitchBoxConversion();
   const hexOut = document.getElementById('hexOutput');
   if (hexOut) hexOut.value = '';
 
   setBase64OutputText('');
 
-  const profanityBanner = document.getElementById('profanityWarning');
-  if (profanityBanner) {
-    profanityBanner.style.display = 'none';
-    profanityBanner.textContent = '';
-  }
-
-  const substitutionBanner = document.getElementById('substitutionWarning');
-  if (substitutionBanner) {
-    substitutionBanner.style.display = 'none';
-    substitutionBanner.textContent = '';
-  }
+  hideBase64SafetyWarnings();
 
   const copyHex = document.getElementById('copyHexCheck');
   if (copyHex) copyHex.classList.remove('show');
@@ -14324,7 +14302,6 @@ function clearGeneratedOutputs() {
   if (copyB64) copyB64.classList.remove('show');
 
   hideBase64CharacterInspector();
-  setOutputTroubleshootingVisible(true);
 }
 
 function clearImportedRoundTripState() {
@@ -14427,10 +14404,9 @@ function onGenerate(){
   if (pristineOutput) {
     $('#hexOutput').value = pristineOutput.hex;
     setBase64OutputText(pristineOutput.base64Text);
-    setOutputTroubleshootingVisible(true);
     updateBase64SafetyWarnings(pristineOutput.base64Text, pristineOutput.substitutionUsed);
     hideBase64CharacterInspector();
-    markGeneratedCodeFresh();
+    hasGeneratedCode = true;
     recordRecentGeneration(new Uint8Array(currentImportedBytes), pristineOutput.base64Text);
     beginPkhexVerification(new Uint8Array(currentImportedBytes), pkhexLegalityEnvironment);
     return pristineOutput;
@@ -14461,11 +14437,10 @@ function onGenerate(){
   const b64Result = toBase64Emerald(result.bytes, getBase64GenerationOptions());
   $('#hexOutput').value = hex;
   setBase64OutputText(b64Result.text);
-  setOutputTroubleshootingVisible(true);
   updateBase64SafetyWarnings(b64Result.text, b64Result.substitutionUsed);
   recordRecentGeneration(result.bytes, b64Result.text);
   hideBase64CharacterInspector();
-  markGeneratedCodeFresh();
+  hasGeneratedCode = true;
   beginPkhexVerification(new Uint8Array(result.bytes), pkhexLegalityEnvironment);
   return b64Result;
 }

@@ -6,7 +6,8 @@ const mainSource = await readFile(new URL('./main.js', import.meta.url), 'utf8')
 
 assert.match(html, /id="setupOriginGameRow" hidden>[\s\S]*?<label for="setupOriginGame">Which game is it from\?<\/label>[\s\S]*?id="setupOriginGame"/);
 assert.match(html, /body\.encounter-hatched #setupOriginGameRow,[\s\S]*?body\.encounter-wild #setupOriginGameRow/);
-assert.match(html, /body\.encounter-hatched #originGameDetailRow,[\s\S]*?body\.encounter-wild #originGameDetailRow/);
+assert.match(html, /id="originGameSummary" type="text" disabled hidden/);
+assert.match(mainSource, /summary\.value = originGameSelect\.selectedOptions\[0\][\s\S]*?summary\.hidden = !shouldShow;[\s\S]*?originGameSelect\.hidden = shouldShow;/);
 
 assert.match(mainSource, /const SETUP_ORIGIN_GAME_IDS = \[1, 2, 3, 4, 5\]/);
 assert.match(mainSource, /const HATCHED_RSE_DEFAULT_MET_LOCATION_ID = 9/);

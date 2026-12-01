@@ -7,9 +7,9 @@
 .builder-field-group,
 .builder-output-actions,
 .builder-output-controls,
-.builder-output-settings,
 .builder-output-workspace,
 .builder-code-sidebar,
+.builder-code-warnings,
 .pid-finder-iv-ranges {
   display: contents;
 }
@@ -173,8 +173,6 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 #builderPhoneHexDisplay,
-#builderPhoneVerificationDock,
-#builderMobileOutputActionsDock:empty,
 #pidFinderMobileSearchDock:empty { display: none; }
 
 .builder-desktop #basicsCard {
@@ -318,7 +316,7 @@ main.layout-vertical .builder-workbench > .card {
   margin: 0;
 }
 
-.builder-panel .row:not(:where(.checkbox-row, .trainer-id-row, .generate-output-row, .output-action-row, #pidFinderRow)) {
+.builder-panel .row:not(:where(.checkbox-row, .trainer-id-row, .output-action-row, #pidFinderRow)) {
   flex-direction: column;
   align-items: stretch;
   gap: 0.3rem;
@@ -390,66 +388,114 @@ main.layout-vertical .builder-workbench > .card {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.builder-desktop .encounter-browser-status,
-.builder-desktop .mode-desc {
+.builder-desktop .encounter-browser-status {
   font-size: 0.82rem;
   line-height: 1.35;
 }
 
-.builder-desktop .mode-desc {
-  position: static;
-  margin: 0;
-  max-width: none;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 0.4rem;
+.builder-panel .builder-encounter-title {
+  grid-column: 1 / -1;
+  margin: 0.15rem 0 0;
+  color: var(--accent-glow);
 }
 
-.builder-desktop .mode-desc::before {
-  content: none;
-}
-
-.builder-desktop .encounter-type-control {
-  display: contents;
-}
-
-.builder-desktop .builder-origin-row {
-  display: contents;
-}
-
-.builder-desktop .builder-origin-row > label {
-  grid-row: 2;
-}
-
-.builder-desktop #pokemonOrigin {
-  grid-row: 2;
-  align-self: end;
-}
-
-.builder-desktop #pokemonOriginRow > label {
-  align-self: start;
-  padding: 0;
-}
-
-.builder-desktop #pokemonOriginRow > label,
-.builder-desktop #pokemonOrigin {
+.builder-desktop #builderSetupStage > .builder-origin-row {
+  display: flex;
   grid-column: 1;
 }
 
-.builder-desktop #pokemonOrigin {
-  margin-top: 1.35rem;
+.builder-desktop #builderSetupStage > :is(.builder-origin-row, .builder-exact-row) {
+  align-self: start;
+  align-items: stretch;
+  gap: 0.45rem;
+  margin: 0;
 }
 
-.builder-desktop #encounterModeDescription {
-  grid-column: 1 / -1;
-  grid-row: 3;
+.builder-desktop #builderSetupStage select,
+.builder-desktop .builder-info-card :is(input:not([type="checkbox"]), select) {
+  min-height: 2.75rem;
 }
 
-.builder-desktop #builderEncounterDock {
+#builderEncounterDock {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.55rem 0.9rem;
-  margin-top: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+#builderEncounterDetailsHeading {
+  grid-column: 1 / -1;
+  margin-bottom: 0.2rem;
+}
+
+.builder-met-fields > .row {
+  position: relative;
+}
+
+.builder-met-fields > .row:has(:is(input, select):disabled:not([hidden]))::before,
+.builder-met-fields > .row:has(:is(input, select):disabled:not([hidden]))::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 1px solid var(--muted);
+  pointer-events: none;
+}
+
+.builder-met-fields > .row:has(:is(input, select):disabled:not([hidden]))::before {
+  right: 12px;
+  bottom: 22px;
+  width: 5px;
+  height: 5px;
+  border-radius: 4px 4px 0 0;
+}
+
+.builder-met-fields > .row:has(:is(input, select):disabled:not([hidden]))::after {
+  right: 10px;
+  bottom: 17px;
+  width: 9px;
+  height: 7px;
+  border-radius: 2px;
+}
+
+.builder-info-card .builder-met-fields select:disabled {
+  background-image: none;
+}
+
+.builder-met-fields :is(input, select):disabled {
+  color: var(--muted);
+  padding-inline-end: 1.7rem;
+}
+
+.builder-met-fields .autocomplete-wrapper .autocomplete-toggle:disabled {
+  display: none;
+}
+
+.builder-encounter-flags {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border-soft);
+  margin-top: 0.55rem;
+  padding-top: 0.85rem;
+}
+
+.builder-encounter-flags .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.65rem;
+}
+
+.builder-encounter-flags .checkbox-row > label {
+  flex: 0 1 auto;
+}
+
+.builder-encounter-flags input {
+  flex: none;
+  margin: 0;
+  color-scheme: dark;
 }
 
 .builder-desktop.builder-setup-pending #builderEncounterDock {
@@ -465,28 +511,63 @@ main.layout-vertical .builder-workbench > .card {
 
 .builder-desktop #builderSetupStage > .builder-exact-row {
   grid-column: 2;
-  grid-row: 2;
-  align-self: start;
-  margin-top: 0;
-  gap: 0.25rem;
 }
 
-.builder-desktop.encounter-browser-mode #builderSetupStage > .builder-exact-row {
-  grid-column: 1 / -1;
-  grid-row: auto;
+.builder-exact-select > select {
+  min-width: 0;
+  width: 100%;
 }
 
-.builder-desktop .checkbox-row > label {
-  flex: 0 1 auto;
+.builder-exact-selection,
+.builder-phone-basic-progress {
+  display: none;
 }
 
+.builder-desktop .builder-exact-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.builder-desktop .builder-exact-select > :is(select, .builder-exact-selection) {
+  grid-area: 1 / 1;
+}
+
+.builder-desktop .builder-exact-select:has(.builder-exact-selection:not(:empty)) select {
+  color: transparent;
+}
+
+.builder-desktop .builder-exact-select option {
+  color: var(--fg);
+  background: var(--input);
+}
+
+.builder-desktop .builder-exact-selection:not(:empty) {
+  display: block;
+  align-self: center;
+  padding: 0.6rem 1.7rem 0.6rem 0.75rem;
+  color: var(--fg);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.builder-basic-info-panel:not([hidden]),
 .builder-pid-panel:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   align-content: start;
   gap: 0.7rem;
 }
 
+.builder-basic-info-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.builder-pid-panel {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+
+.builder-info-card,
 .builder-pid-editor,
 .builder-stat-editor {
   min-width: 0;
@@ -747,14 +828,20 @@ main.layout-vertical .builder-workbench > .card {
   background-size: 0.25rem 0.25rem;
 }
 
+#builderPokemonInfoDock,
 #builderTrainerDock,
 #builderExtrasDock {
   display: grid;
   gap: 0.7rem 0.85rem;
 }
 
-#builderTrainerDock {
+#builderPokemonInfoDock {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.55rem;
+}
+
+#builderPokemonInfoDock :is(.builder-nickname-row, #builderLanguageRow) {
+  grid-column: 1 / -1;
 }
 
 #builderExtrasDock {
@@ -762,24 +849,17 @@ main.layout-vertical .builder-workbench > .card {
   row-gap: 0.55rem;
 }
 
-.builder-desktop .trainer-id-row,
-.builder-desktop .builder-trainer-fields > .profanity-warning {
-  grid-column: 1 / -1;
-}
-
-.builder-desktop .builder-trainer-fields > .row:not(.trainer-id-row) {
-  grid-column: 1;
-}
-
-.builder-desktop .trainer-id-row {
+.builder-info-card .row.trainer-id-row {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.55rem;
 }
 
-.builder-desktop .trainer-id-row > div {
+.builder-info-card .row.trainer-id-row > div {
   width: 100%;
 }
 
-.builder-desktop .trainer-id-row > .sid-shiny-status {
+.builder-info-card .trainer-id-row > .sid-shiny-status {
   grid-column: 1 / -1;
   min-height: 0;
   max-width: none;
@@ -979,8 +1059,23 @@ main.layout-vertical .builder-workbench > .card {
   line-height: 1.4;
 }
 
-.builder-step-footer #builderNextStep {
+.builder-step-footer :is(#builderNextStep, #builderCodeFooterActions) {
   grid-column: 3;
+}
+
+#builderCodeFooterActions:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+#generateBtn {
+  flex: none;
+}
+
+.builder-desktop #builderCodeFooterActions .pkhex-inline-action {
+  min-height: 2.125rem;
 }
 
 .builder-step-footer .builder-setup-guidance {
@@ -989,7 +1084,7 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 #builderNextStep,
-.builder-desktop #generateBtn {
+#generateBtn {
   border: 1px solid #a0e1f5;
   background: #7fcce7;
   color: #091c28;
@@ -1002,7 +1097,7 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 #builderNextStep:not(:disabled):hover,
-.builder-desktop #generateBtn:not([data-disabled="true"]):hover {
+#generateBtn:not([data-disabled="true"]):hover {
   background: #abe5f5;
 }
 
@@ -1021,11 +1116,7 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-desktop .builder-workspace:has(#builderCodesPanel:not([hidden])) .builder-workbench {
-  height: clamp(33.5rem, calc(100dvh - 8.5rem), 52rem);
-}
-
-.builder-desktop #builderDesktopEditor:has(#builderCodesPanel:not([hidden])) .builder-panels {
-  grid-template-rows: minmax(0, 1fr);
+  min-height: clamp(33.5rem, calc(100dvh - 8.5rem), 52rem);
 }
 
 .builder-desktop #outputCard {
@@ -1041,28 +1132,20 @@ main.layout-vertical .builder-workbench > .card {
   backdrop-filter: none;
 }
 
-.builder-desktop #outputCard::before,
-.builder-desktop #outputCard .output-header-row {
+.builder-desktop #outputCard::before {
   display: none;
 }
 
-.builder-desktop #outputCard .generate-output-row {
-  gap: 0.5rem 0.85rem;
-  margin: 0;
+.builder-output-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
 }
 
 .builder-desktop .builder-output-controls {
   display: grid;
-  grid-template-columns: minmax(0, 26rem) minmax(0, 15rem);
-  column-gap: clamp(1rem, 2vw, 2rem);
-  align-items: start;
-}
-
-.builder-desktop .builder-output-settings {
-  display: flex;
-  flex-direction: column;
   gap: var(--output-gap);
-  min-width: 0;
 }
 
 .builder-desktop .builder-output-workspace {
@@ -1073,7 +1156,7 @@ main.layout-vertical .builder-workbench > .card {
   grid-template-areas:
     "heading ."
     "code sidebar";
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: 0.55rem 1rem;
 }
 
@@ -1085,7 +1168,7 @@ main.layout-vertical .builder-workbench > .card {
   min-width: 0;
 }
 
-.builder-desktop .builder-code-sidebar > :has(> [hidden]:only-child) {
+#outputCard:has([data-tab-content="hex"].active) :is(#switchBoxConverter, .builder-code-warnings) {
   display: none;
 }
 
@@ -1098,33 +1181,11 @@ main.layout-vertical .builder-workbench > .card {
   line-height: 1.3;
 }
 
-.builder-desktop #builderCodeToolsDock {
-  display: block;
-}
-
-.builder-desktop #builderCodeHelpDock {
-  display: block;
-  align-self: flex-end;
-  margin-top: auto;
-}
-
-.builder-desktop #builderCodeToolsDock:has(> [hidden]) {
-  display: none;
-}
-
-.builder-desktop #outputCard:has([data-tab-content="hex"].active) #builderCodeToolsDock {
-  visibility: hidden;
-}
-
 .builder-desktop #codeHelpInline {
-  width: 100%;
   margin: 0;
 }
 
 .builder-desktop .output-help-metang-link {
-  width: 100%;
-  justify-content: flex-start;
-  align-items: center;
   gap: 0.4rem;
   color: var(--accent-glow);
   text-align: left;
@@ -1137,7 +1198,7 @@ main.layout-vertical .builder-workbench > .card {
 
 .builder-desktop .output-help-metang-link img {
   flex: none;
-  width: clamp(4.25rem, 5.5vw, 5.5rem);
+  width: 3.35rem;
   height: auto;
   aspect-ratio: 1;
   image-rendering: pixelated;
@@ -1149,7 +1210,6 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-desktop .code-target-tabs {
-  align-self: flex-start;
   width: max-content;
   max-width: 100%;
   padding: 0.15rem;
@@ -1182,7 +1242,7 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-desktop .output-tabs {
-  align-self: flex-start;
+  justify-self: start;
 }
 
 .builder-desktop .output-tabs .tab-btn {
@@ -1220,7 +1280,7 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-desktop .box-code-output-grid {
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: 1fr;
   align-items: stretch;
 }
 
@@ -1245,6 +1305,17 @@ main.layout-vertical .builder-workbench > .card {
 
 .builder-desktop #base64CodeDisplay .base64-code-header {
   margin-bottom: 0.3rem;
+}
+
+.builder-desktop #base64CodeDisplay {
+  padding-block: 0.55rem;
+  line-height: 1.5;
+  overflow: visible;
+}
+
+.builder-desktop .gba-box-name-preview {
+  height: 1.5rem;
+  overflow: hidden;
 }
 
 .builder-desktop #base64CodeDisplay .base64-code-line {
@@ -1616,36 +1687,6 @@ main.layout-vertical .builder-workbench > .card {
   gap: 0.4rem;
 }
 
-.builder-preview-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: auto;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--border-soft);
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.builder-preview-status[data-state="verified"] { color: #86efac; }
-.builder-preview-status[data-state="failed"] { color: #fca5a5; }
-.builder-preview-status[data-state="unavailable"] { color: #fcd34d; }
-
-.builder-preview-status button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent-glow);
-  font-size: inherit;
-  text-decoration: underline;
-}
-
-.builder-preview-status[hidden],
-.builder-preview-status button[hidden] {
-  display: none;
-}
-
 .builder-desktop .site-footer {
   padding-block: 0 0.25rem;
 }
@@ -1750,10 +1791,6 @@ main.layout-vertical .builder-workbench > .card {
     gap: 0.55rem;
   }
 
-  .builder-desktop .output-help-metang-link img {
-    width: 3.25rem;
-  }
-
   .builder-desktop .builder-panels {
     margin-top: 0.5rem;
   }
@@ -1761,19 +1798,6 @@ main.layout-vertical .builder-workbench > .card {
   .builder-desktop .builder-setup-stage,
   .builder-desktop #builderEncounterDock {
     row-gap: 0.45rem;
-  }
-
-  .builder-desktop .mode-desc {
-    padding-block: 0.42rem;
-  }
-
-  .builder-desktop #builderEncounterDock {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 0.65rem;
-  }
-
-  .builder-desktop #builderEncounterDock .checkbox-row {
-    gap: 0.35rem;
   }
 
   .builder-desktop .bmc-footer-link {

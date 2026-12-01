@@ -703,11 +703,6 @@
       width: min(100%, 240px);
     }
 
-    body.encounter-hatched #originGameDetailRow,
-    body.encounter-wild #originGameDetailRow {
-      display: none;
-    }
-
     #encounterMode {
       min-width: 210px;
       width: min(100%, 260px);
@@ -715,44 +710,9 @@
 
     .internal-builder-control,
     .row[hidden],
-    .mode-desc[hidden] {
+    #originGame[hidden],
+    #originGameSummary[hidden] {
       display: none !important;
-    }
-
-    .mode-desc {
-      position: relative;
-      display: block;
-      color: var(--muted);
-      font-size: 0.95rem;
-      line-height: 1.45;
-      margin: 0.5rem 0 0.85rem;
-      padding: 0.7rem 0.85rem;
-      max-width: 760px;
-      min-width: 0;
-      border: 1px solid var(--border-soft);
-      border-left: 3px solid var(--mode-accent, var(--accent));
-      border-radius: 0 8px 8px 8px;
-      background: var(--card-2);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
-    }
-
-    .mode-desc::before {
-      content: '';
-      position: absolute;
-      top: calc(-0.5rem - 1px);
-      left: -3px;
-      width: 3px;
-      height: calc(0.5rem + 1px);
-      background: var(--mode-accent, var(--accent));
-      opacity: 0.7;
-    }
-
-    .mode-desc-text {
-      display: block;
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow-wrap: anywhere;
-      word-break: break-word;
     }
 
     .form-section-title {
@@ -1041,17 +1001,6 @@
       background: rgba(88,183,255,0.22);
     }
 
-    .generated-code-stale-warning {
-      color: #fbbf24;
-      font-size: 0.82rem;
-      font-weight: 700;
-      line-height: 1.25;
-    }
-
-    .generated-code-stale-warning[hidden] {
-      display: none;
-    }
-
     /* Required field validation */
     .field-error {
       border: 2px solid #ef4444 !important;
@@ -1270,14 +1219,6 @@
       font-size: 0.9rem;
     }
 
-    .output-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
     .output-help-inline {
       display: inline-flex;
       align-items: center;
@@ -1288,10 +1229,6 @@
       font-size: 0.78rem;
       line-height: 1.25;
       text-align: right;
-    }
-
-    .output-help-inline[hidden] {
-      display: none !important;
     }
 
     .output-help-text {
@@ -1323,7 +1260,7 @@
       display: block;
       image-rendering: auto;
       object-fit: contain;
-      border: none;
+      border: 0;
       background: transparent;
       transition: transform 0.16s ease, filter 0.16s ease;
     }
@@ -2128,10 +2065,6 @@
         width: 100%;
       }
 
-      .mode-desc {
-        font-size: 0.88rem;
-      }
-
       .row > input[type="text"],
       .row > input[type="number"],
       .row > select,
@@ -2307,7 +2240,6 @@
         max-width: 100%;
       }
 
-      .output-header-row,
       .output-tabs,
       .code-target-tabs {
         min-width: 0;
@@ -2497,11 +2429,16 @@
       <div id="builderDesktopEditor" class="desktop-builder-only">
         <div class="builder-tabs" role="tablist" aria-label="Build steps">
           <button type="button" role="tab" id="builderTabEncounter" aria-controls="builderEncounterPanel" aria-selected="true">Encounter</button>
-          <button type="button" role="tab" id="builderTabTrainer" aria-controls="builderTrainerPanel" aria-selected="false" tabindex="-1" disabled>Trainer</button>
+          <button type="button" role="tab" id="builderTabTrainer" aria-controls="builderTrainerPanel" aria-selected="false" tabindex="-1" disabled>Basic Info</button>
           <button type="button" role="tab" id="builderTabPid" aria-controls="builderPidPanel" aria-selected="false" tabindex="-1" disabled>PID &amp; Stats</button>
           <button type="button" role="tab" id="builderTabMoves" aria-controls="builderMovesPanel" aria-selected="false" tabindex="-1" disabled>Moves</button>
           <button type="button" role="tab" id="builderTabExtras" aria-controls="builderExtrasPanel" aria-selected="false" tabindex="-1" disabled>Extras</button>
           <button type="button" role="tab" id="builderTabCodes" aria-controls="builderCodesPanel" aria-selected="false" tabindex="-1" disabled>Codes</button>
+        </div>
+        <div class="builder-phone-basic-progress">
+          <h2 id="builderPhoneBasicHeading" tabindex="-1">Build Your Pokémon</h2>
+          <div class="builder-phone-basic-step"><span>Step 2 of 6</span><strong>Basic Info</strong></div>
+          <div class="builder-phone-basic-segments" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </div>
         <div class="builder-panels">
           <section class="builder-panel builder-encounter-panel" id="builderEncounterPanel" role="tabpanel" aria-labelledby="builderTabEncounter">
@@ -2560,13 +2497,13 @@
                   </div>
                 </div>
 
+                <h3 id="encounterModeDescription" class="builder-encounter-title" hidden></h3>
                 <div class="row builder-origin-row" id="pokemonOriginRow" hidden>
                   <label for="pokemonOrigin">How was this Pokémon obtained?</label>
                   <div class="encounter-type-control">
                     <select id="pokemonOrigin">
                       <option value="">— Select origin —</option>
                     </select>
-                    <div id="encounterModeDescription" class="mode-desc" aria-live="polite" hidden></div>
                   </div>
                 </div>
 
@@ -2591,7 +2528,10 @@
 
                 <div class="row builder-exact-row show-when-mystery" id="mysteryEventRow">
                   <label for="mysteryEvent">Distribution</label>
-                  <select id="mysteryEvent"></select>
+                  <div class="builder-exact-select">
+                    <select id="mysteryEvent"></select>
+                    <span class="builder-exact-selection" aria-hidden="true"></span>
+                  </div>
                 </div>
 
                 <div class="internal-builder-control" aria-hidden="true">
@@ -2600,25 +2540,42 @@
 
                 <div class="row builder-exact-row show-when-static" id="staticEncounterRow">
                   <label for="staticEncounter">Encounter</label>
-                  <select id="staticEncounter"></select>
+                  <div class="builder-exact-select">
+                    <select id="staticEncounter"></select>
+                    <span class="builder-exact-selection" aria-hidden="true"></span>
+                  </div>
                 </div>
 
                 <div class="row builder-exact-row show-when-cxd" id="shadowEncounterRow">
                   <label for="shadowEncounter">Encounter</label>
-                  <select id="shadowEncounter"></select>
+                  <div class="builder-exact-select">
+                    <select id="shadowEncounter"></select>
+                    <span class="builder-exact-selection" aria-hidden="true"></span>
+                  </div>
                 </div>
 
                 <div class="row builder-exact-row show-when-cxd-trade" id="cxdTradeEncounterRow">
                   <label for="cxdTradeEncounter">Trade</label>
-                  <select id="cxdTradeEncounter"></select>
+                  <div class="builder-exact-select">
+                    <select id="cxdTradeEncounter"></select>
+                    <span class="builder-exact-selection" aria-hidden="true"></span>
+                  </div>
                 </div>
               </div>
             </div>
-            <div id="builderEncounterDock"></div>
+            <section id="builderEncounterDock" class="builder-info-card" aria-labelledby="builderEncounterDetailsHeading">
+              <h3 id="builderEncounterDetailsHeading">Encounter Details</h3>
+            </section>
           </section>
-          <section class="builder-panel" id="builderTrainerPanel" role="tabpanel" aria-labelledby="builderTabTrainer" hidden>
-            <h3>Original trainer</h3>
-            <div id="builderTrainerDock"></div>
+          <section class="builder-panel builder-basic-info-panel" id="builderTrainerPanel" role="tabpanel" aria-labelledby="builderTabTrainer" hidden>
+            <section class="builder-info-card" aria-labelledby="builderPokemonInfoHeading">
+              <h3 id="builderPokemonInfoHeading">Pokémon</h3>
+              <div id="builderPokemonInfoDock"></div>
+            </section>
+            <section class="builder-info-card" aria-labelledby="builderOriginalTrainerHeading">
+              <h3 id="builderOriginalTrainerHeading">Original Trainer</h3>
+              <div id="builderTrainerDock"></div>
+            </section>
           </section>
           <section class="builder-panel builder-pid-panel" id="builderPidPanel" role="tabpanel" aria-labelledby="builderTabPid" hidden>
             <div class="builder-pid-editor">
@@ -2646,7 +2603,6 @@
           </section>
         </div>
         <p id="builderScrollHint" class="builder-scroll-hint" hidden>Scroll for more <span aria-hidden="true">↓</span></p>
-        <div id="builderPhoneVerificationDock"></div>
         <div class="builder-step-footer">
           <button id="builderPreviousStep" type="button" hidden>Back</button>
           <div id="builderStepMessage" class="builder-step-message" role="status"></div>
@@ -2655,7 +2611,15 @@
               Start by choosing the Pokémon you want to create.
             </p>
           </div>
-          <button id="builderNextStep" type="button" disabled>Continue to Trainer</button>
+          <button id="builderNextStep" type="button" disabled>Continue to Basic Info</button>
+          <div id="builderCodeFooterActions" hidden>
+            <div id="pkhexVerificationStatus" class="pkhex-verification-status" data-state="idle" hidden>
+              <span id="pkhexVerificationText" role="status" aria-live="polite"></span>
+              <button id="pkhexReportBtn" class="pkhex-inline-action" type="button" hidden>See legality report</button>
+              <button id="pkhexRetryBtn" class="pkhex-inline-action" type="button" hidden>Retry</button>
+            </div>
+            <button id="generateBtn" type="button" data-disabled="true" aria-disabled="true">Generate Code</button>
+          </div>
         </div>
         <dialog id="builderPhoneDetails" class="builder-phone-sheet" aria-labelledby="builderPhoneDetailsTitle">
           <header>
@@ -2681,8 +2645,8 @@
         <select id="unownForm"></select>
       </div>
 
-      <div class="builder-field-group builder-level-fields" data-builder-dock="builderEncounterDock">
-      <div class="row">
+      <div class="builder-field-group builder-level-fields" data-builder-dock="builderPokemonInfoDock">
+      <div class="row builder-nickname-row">
         <label for="nickname">Nickname</label>
         <input id="nickname" type="text" maxlength="10" autocomplete="off" />
       </div>
@@ -2858,6 +2822,16 @@
       <h3 class="form-section-title">Trainer details</h3>
 
       <div class="builder-field-group builder-trainer-fields" data-builder-dock="builderTrainerDock">
+      <div class="row">
+        <label for="otName">
+          OT Name
+          <span class="inline-tooltip">
+            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="OT name info" aria-describedby="otNameInfoTooltip" aria-expanded="false">?</button>
+            <span id="otNameInfoTooltip" class="inline-tooltip-content" role="tooltip">Original Trainer name is the trainer name stored on the Pokémon. Event Pokémon may require a fixed OT name, while custom Pokémon usually use your in-game trainer name.</span>
+          </span>
+        </label>
+        <input id="otName" type="text" maxlength="7" autocomplete="off" />
+      </div>
       <div class="row two trainer-id-row">
         <div>
           <label for="tid">
@@ -2899,18 +2873,7 @@
       </div>
       <div id="pidTidSidWarning" class="profanity-warning" style="display:none;"></div>
 
-      <div class="row">
-        <label for="otName">
-          OT Name
-          <span class="inline-tooltip">
-            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="OT name info" aria-describedby="otNameInfoTooltip" aria-expanded="false">?</button>
-            <span id="otNameInfoTooltip" class="inline-tooltip-content" role="tooltip">Original Trainer name is the trainer name stored on the Pokémon. Event Pokémon may require a fixed OT name, while custom Pokémon usually use your in-game trainer name.</span>
-          </span>
-        </label>
-        <input id="otName" type="text" maxlength="7" autocomplete="off" />
-      </div>
-
-      <div class="row">
+      <div class="row builder-trainer-select-row">
         <label for="otGender">
           OT Gender
           <span class="inline-tooltip">
@@ -2924,7 +2887,7 @@
         </select>
       </div>
 
-      <div class="row">
+      <div class="row builder-trainer-select-row" id="builderLanguageRow">
         <label for="language">
           Language
           <span class="inline-tooltip">
@@ -2940,7 +2903,7 @@
 
       <div class="builder-field-group builder-met-fields" data-builder-dock="builderEncounterDock">
       <div class="row" id="originGameDetailRow">
-        <label for="originGame">
+        <label id="originGameDetailLabel" for="originGame">
           Origin Game
           <span class="inline-tooltip">
             <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Origin game info" aria-describedby="originGameInfoTooltip" aria-expanded="false">?</button>
@@ -2955,6 +2918,7 @@
           <option value="5">LeafGreen</option>
           <option value="15">Colosseum/XD</option>
         </select>
+        <input id="originGameSummary" type="text" disabled hidden />
       </div>
 
       <div class="row">
@@ -2981,6 +2945,7 @@
         <select id="ball"></select>
       </div>
 
+      <div class="builder-encounter-flags">
       <div class="row checkbox-row">
         <label for="fatefulEncounter">
           Fateful Encounter
@@ -2990,6 +2955,18 @@
           </span>
         </label>
         <input id="fatefulEncounter" type="checkbox" disabled />
+      </div>
+
+      <div class="row checkbox-row">
+        <label for="isEgg">
+          Is Egg
+          <span class="inline-tooltip">
+            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Is Egg info" aria-describedby="isEggInfoTooltip" aria-expanded="false">?</button>
+            <span id="isEggInfoTooltip" class="inline-tooltip-content" role="tooltip">Creates the Pokémon as an unhatched Egg. Regular legal Gen 3 eggs use Japanese language, met level 0, Route 117/Four Island as met location, and current level 5. When the egg hatches, in-game details replace hatch-updated fields including TID, SID, language, OT name, OT gender and met location. While it is an egg, friendship is egg cycles, so this tool sets friendship to 1 for a quicker hatch. The exported egg may appear illegal in PKHeX, but it will be legal after hatching, as long as the moves are obtainable at that level. If you attempt to create a shiny egg, you must use your actual TID and SID for it to hatch as shiny.</span>
+          </span>
+        </label>
+        <input id="isEgg" type="checkbox" />
+      </div>
       </div>
       </div>
 
@@ -3017,17 +2994,6 @@
         <input id="pid" type="text" placeholder="0x12345678" value="0x0" />
         <span id="shinyIndicator" class="shiny-indicator" title="This Pokémon is shiny!">✨</span>
       </div>
-      </div>
-
-      <div class="row checkbox-row" data-builder-dock="builderEncounterDock">
-        <label for="isEgg">
-          Is Egg
-          <span class="inline-tooltip">
-            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Is Egg info" aria-describedby="isEggInfoTooltip" aria-expanded="false">?</button>
-            <span id="isEggInfoTooltip" class="inline-tooltip-content" role="tooltip">Creates the Pokémon as an unhatched Egg. Regular legal Gen 3 eggs use Japanese language, met level 0, Route 117/Four Island as met location, and current level 5. When the egg hatches, in-game details replace hatch-updated fields including TID, SID, language, OT name, OT gender and met location. While it is an egg, friendship is egg cycles, so this tool sets friendship to 1 for a quicker hatch. The exported egg may appear illegal in PKHeX, but it will be legal after hatching, as long as the moves are obtainable at that level. If you attempt to create a shiny egg, you must use your actual TID and SID for it to hatch as shiny.</span>
-          </span>
-        </label>
-        <input id="isEgg" type="checkbox" />
       </div>
 
       <h3 class="form-section-title">Stats</h3>
@@ -3396,40 +3362,34 @@
 
     <!-- OUTPUT CARD -->
     <section class="card" id="outputCard" data-builder-dock="builderCodesDock">
-      <div class="output-header-row">
-        <h2>Codes</h2>
-        <div id="codeHelpInline" class="output-help-inline" data-builder-dock="builderCodeHelpDock">
-          <a id="codeHelpMetangLink" class="output-help-metang-link" href="./docs/code-troubleshooting.html" target="_blank" rel="noopener noreferrer" aria-label="Open code troubleshooting guide in a new tab">
-            <img id="codeHelpMetangSprite" alt="" loading="lazy" />
-            <span class="output-help-text">Need help? Click on me!</span>
-          </a>
-        </div>
-      </div>
-
       <div class="builder-output-controls">
-      <div class="builder-output-settings">
-      <div class="code-target-tabs" role="group" aria-label="Code target">
-        <span class="code-target-option">
-          <button id="codeTargetConsole" type="button" class="code-target-btn active" data-code-target="console" aria-pressed="true">Console / Emulator</button>
-        </span>
-        <span class="code-target-option has-help">
-          <button id="codeTargetSwitch" type="button" class="code-target-btn" data-code-target="switch" aria-pressed="false">Nintendo Switch</button>
-          <span class="inline-tooltip code-target-help">
-            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Nintendo Switch code info" aria-describedby="switchCodeTargetTooltip" aria-expanded="false">?</button>
-            <span id="switchCodeTargetTooltip" class="inline-tooltip-content" role="tooltip">Nintendo Switch may block some box names with its profanity filter. This mode only shows a different code when a filtered box name is detected, then tries to shift the code or swap safe equivalent symbols. If a box name still cannot be typed, click Metang on the right and follow the troubleshooting steps.</span>
-          </span>
-        </span>
+        <div class="builder-output-header">
+          <div class="code-target-tabs" role="group" aria-label="Code target">
+            <span class="code-target-option">
+              <button id="codeTargetConsole" type="button" class="code-target-btn active" data-code-target="console" aria-pressed="true">Console / Emulator</button>
+            </span>
+            <span class="code-target-option has-help">
+              <button id="codeTargetSwitch" type="button" class="code-target-btn" data-code-target="switch" aria-pressed="false">Nintendo Switch</button>
+              <span class="inline-tooltip code-target-help">
+                <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Nintendo Switch code info" aria-describedby="switchCodeTargetTooltip" aria-expanded="false">?</button>
+                <span id="switchCodeTargetTooltip" class="inline-tooltip-content" role="tooltip">Nintendo Switch may block some box names with its profanity filter. This mode only shows a different code when a filtered box name is detected, then tries to shift the code or swap safe equivalent symbols. If a box name still cannot be typed, click Metang on the right and follow the troubleshooting steps.</span>
+              </span>
+            </span>
+          </div>
+          <div id="codeHelpInline" class="output-help-inline">
+            <a id="codeHelpMetangLink" class="output-help-metang-link" href="./docs/code-troubleshooting.html" target="_blank" rel="noopener noreferrer" aria-label="Open code troubleshooting guide in a new tab">
+              <img id="codeHelpMetangSprite" alt="" loading="lazy" />
+              <span class="output-help-text">Need help? Click on me!</span>
+            </a>
+          </div>
+        </div>
+        <div class="output-tabs">
+          <button type="button" class="tab-btn active" data-tab="base64">Box names (Base64)</button>
+          <button type="button" class="tab-btn" data-tab="hex">Hex</button>
+        </div>
       </div>
 
       <!-- Legality Checker -->
-      <div class="row generate-output-row">
-        <button id="generateBtn" type="button" data-disabled="true" aria-disabled="true">Generate</button>
-        <div id="pkhexVerificationStatus" class="pkhex-verification-status" data-state="idle" hidden>
-          <span id="pkhexVerificationText" role="status" aria-live="polite"></span>
-          <button id="pkhexReportBtn" class="pkhex-inline-action" type="button" hidden>See legality report</button>
-          <button id="pkhexRetryBtn" class="pkhex-inline-action" type="button" hidden>Retry</button>
-        </div>
-        <span id="generatedCodeStaleWarning" class="generated-code-stale-warning" role="status" aria-live="polite" hidden>Changes made — generate again.</span>
         <div id="legalityStatus" style="display: none; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.5rem; border-radius: 4px; background: var(--card-2);">
           <span id="legalityIcon" style="font-size: 1.2rem;">✓</span>
           <span id="legalityText" style="font-weight: 500; color: var(--success, #22c55e);">Legal</span>
@@ -3440,53 +3400,10 @@
             </span>
           </span>
         </div>
-      </div>
-
-      <!-- Tab buttons -->
-      <div class="output-tabs">
-        <button type="button" class="tab-btn active" data-tab="base64">Box names (Base64)</button>
-        <button type="button" class="tab-btn" data-tab="hex">Hex</button>
-      </div>
-      </div>
-      <div id="builderCodeToolsDock" class="desktop-builder-only"></div>
-      </div>
-
       <!-- Tab content -->
       <div class="builder-output-workspace">
       <div class="tab-content active" data-tab-content="base64">
-        <div id="switchBoxConverter" class="switch-box-converter" data-builder-dock="builderCodeToolsDock" hidden>
-          <span>Only if Switch refuses a box name:</span>
-          <label for="switchBlockedBoxNumber">
-            Box
-            <select id="switchBlockedBoxNumber" aria-label="Blocked box number">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-              <option value="9">9</option>
-              <option value="10">10</option>
-              <option value="11">11</option>
-              <option value="12">12</option>
-              <option value="13">13</option>
-              <option value="14">14</option>
-            </select>
-          </label>
-          <button id="convertSwitchBoxBtn" type="button" title="Replace compatible capital letters with byte-safe symbols">Convert box</button>
-          <button id="undoSwitchBoxConversionsBtn" type="button" title="Restore all manually converted boxes" disabled>Undo conversions</button>
-          <span class="inline-tooltip switch-box-converter-help">
-            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Convert blocked box info" aria-describedby="switchBoxConverterTooltip" aria-expanded="false">?</button>
-            <span id="switchBoxConverterTooltip" class="inline-tooltip-content" role="tooltip">Use this only when Nintendo Switch refuses a generated box name. Select that box and click Convert box. Compatible capital letters will change to symbols without changing the Pokemon data. Repeat this for every box the Switch blocks; earlier conversions will stay active. Undo conversions restores every manually converted box to the original generated code.</span>
-          </span>
-          <span id="switchBoxConverterStatus" class="switch-box-converter-status" role="status" aria-live="polite" hidden></span>
-          <span id="switchLegacyFilterNotice" class="switch-box-converter-status" role="status" hidden>Legacy backup filter is active. <a id="switchCurrentFilterLink" href="?">Use the current filter</a>.</span>
-        </div>
         <div class="builder-code-heading">
-          <div id="profanityWarning" class="profanity-warning" style="display:none;"></div>
-          <div id="substitutionWarning" class="profanity-warning" style="display:none;"></div>
           <div class="base64-code-key-row">
             <ul class="base64-color-key" aria-label="Box-name color key">
               <li><span class="base64-color-swatch code-char-upper" role="img" aria-label="Blue"></span> Uppercase</li>
@@ -3517,26 +3434,57 @@
         <textarea id="hexOutput" rows="15" spellcheck="false" aria-label="Generated Hex code"></textarea>
         <pre id="builderPhoneHexDisplay" aria-label="Generated Hex code"><span>Generate a code to see its hex here.</span></pre>
       </div>
-      <div id="builderMobileOutputActionsDock"></div>
       <div class="builder-code-sidebar">
-      <div class="builder-output-actions">
-      <div class="row two output-action-row">
-        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
-          <button id="copyBase64Btn" type="button" style="width: 100%;">Copy Base64</button>
-          <span id="copyBase64Check" class="copy-check">✓ Copied</span>
+        <div class="builder-output-actions">
+          <div class="row two output-action-row">
+            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+              <button id="copyBase64Btn" type="button" style="width: 100%;" disabled>Copy Base64</button>
+              <span id="copyBase64Check" class="copy-check">✓ Copied</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+              <button id="copyHexBtn" type="button" style="width: 100%;" disabled>Copy Hex</button>
+              <span id="copyHexCheck" class="copy-check">✓ Copied</span>
+            </div>
+          </div>
+          <div class="row two output-action-row">
+            <button id="exportEk3Btn" type="button" style="flex: 1;">Export .ek3</button>
+            <button id="exportPk3Btn" type="button" style="flex: 1;">Export .pk3</button>
+          </div>
         </div>
-        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
-          <button id="copyHexBtn" type="button" style="width: 100%;">Copy Hex</button>
-          <span id="copyHexCheck" class="copy-check">✓ Copied</span>
+        <div id="switchBoxConverter" class="switch-box-converter" hidden>
+          <span>Only if Switch refuses a box name:</span>
+          <label for="switchBlockedBoxNumber">
+            Box
+            <select id="switchBlockedBoxNumber" aria-label="Blocked box number">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10">10</option>
+              <option value="11">11</option>
+              <option value="12">12</option>
+              <option value="13">13</option>
+              <option value="14">14</option>
+            </select>
+          </label>
+          <button id="convertSwitchBoxBtn" type="button" title="Replace compatible capital letters with byte-safe symbols">Convert box</button>
+          <button id="undoSwitchBoxConversionsBtn" type="button" title="Restore all manually converted boxes" disabled>Undo conversions</button>
+          <span class="inline-tooltip switch-box-converter-help">
+            <button type="button" class="tooltip-icon tooltip-toggle" aria-label="Convert blocked box info" aria-describedby="switchBoxConverterTooltip" aria-expanded="false">?</button>
+            <span id="switchBoxConverterTooltip" class="inline-tooltip-content" role="tooltip">Use this only when Nintendo Switch refuses a generated box name. Select that box and click Convert box. Compatible capital letters will change to symbols without changing the Pokemon data. Repeat this for every box the Switch blocks; earlier conversions will stay active. Undo conversions restores every manually converted box to the original generated code.</span>
+          </span>
+          <span id="switchBoxConverterStatus" class="switch-box-converter-status" role="status" aria-live="polite" hidden></span>
+          <span id="switchLegacyFilterNotice" class="switch-box-converter-status" role="status" hidden>Legacy backup filter is active. <a id="switchCurrentFilterLink" href="?">Use the current filter</a>.</span>
         </div>
-      </div>
-
-      <div class="row two output-action-row">
-        <button id="exportEk3Btn" type="button" style="flex: 1;">Export .ek3</button>
-        <button id="exportPk3Btn" type="button" style="flex: 1;">Export .pk3</button>
-      </div>
-      </div>
-      <div id="builderCodeHelpDock" class="desktop-builder-only"></div>
+        <div class="builder-code-warnings">
+          <div id="profanityWarning" class="profanity-warning" style="display:none;"></div>
+          <div id="substitutionWarning" class="profanity-warning" style="display:none;"></div>
+        </div>
       </div>
       </div>
       <input type="file" id="pk3FileInput" accept=".ek3,.pk3" style="display: none;">
@@ -3590,10 +3538,6 @@
           <div><dt>Exp. points</dt><dd id="builderPreviewExp">–</dd></div>
           <div><dt>Next level</dt><dd id="builderPreviewNextExp">–</dd></div>
         </dl>
-      </div>
-      <div class="builder-preview-status" id="builderPreviewStatus" hidden>
-        <span id="builderPreviewVerification"></span>
-        <button id="builderPreviewReport" type="button" hidden>View legality report</button>
       </div>
     </aside>
 

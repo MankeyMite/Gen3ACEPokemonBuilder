@@ -1385,14 +1385,6 @@ body.encounter-roamer .shiny-external { display: none; }
 .pid-finder-overlay.open { display: flex; }
 
 /* PKHeX.Core post-generation audit */
-#outputCard .generate-output-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 1rem;
-  margin-bottom: 1rem;
-}
-
 .pkhex-verification-status {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1407,7 +1399,6 @@ body.encounter-roamer .shiny-external { display: none; }
 .pkhex-verification-status[data-state="verified"] #pkhexVerificationText { color: #86efac; }
 .pkhex-verification-status[data-state="failed"] #pkhexVerificationText { color: #fca5a5; }
 .pkhex-verification-status[data-state="unavailable"] #pkhexVerificationText { color: #fcd34d; }
-.pkhex-verification-status[data-state="stale"] #pkhexVerificationText { color: var(--muted); }
 
 .pkhex-inline-action {
   min-height: 0;
@@ -2539,15 +2530,6 @@ body.encounter-roamer .shiny-external { display: none; }
     overflow-wrap: anywhere;
   }
   .pid-finder-overlay { padding: 0.5rem; }
-  #outputCard .generate-output-row {
-    display: flex;
-    grid-template-columns: none;
-    align-items: center;
-  }
-  .pkhex-verification-status {
-    flex: 1 1 100%;
-    align-items: flex-start;
-  }
   .pkhex-report-summary { grid-template-columns: 1fr; }
   .pkhex-report-body { padding: 0.85rem; }
   .pkhex-verbose-report { max-height: 48vh; font-size: 0.72rem; }

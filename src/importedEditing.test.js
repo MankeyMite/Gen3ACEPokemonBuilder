@@ -68,8 +68,8 @@ const context = {
   setControlLockState: (control, locked) => { if (control) control.disabled = locked; },
   enterImportedModeSilently: () => { context.currentEncounterMode = 'imported'; },
   getBase64GenerationOptions: () => ({}), setBase64OutputText: noop,
-  setOutputTroubleshootingVisible: noop, updateBase64SafetyWarnings: noop,
-  hideBase64CharacterInspector: noop, markGeneratedCodeFresh: noop, recordRecentGeneration: noop,
+  hasGeneratedCode: false, updateBase64SafetyWarnings: noop,
+  hideBase64CharacterInspector: noop, recordRecentGeneration: noop,
   beginPkhexVerification: bytes => { generatedBytes = bytes; },
 };
 const handlers = runInNewContext([

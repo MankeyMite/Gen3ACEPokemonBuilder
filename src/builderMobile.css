@@ -55,7 +55,7 @@
 }
 
 .builder-mobile :is(.profile-drawer-toggle, #builderDetailsCard),
-.builder-mobile :is(.builder-setup-bar, .output-header-row),
+.builder-mobile .builder-setup-bar,
 .builder-mobile > .site-footer {
   display: none;
 }
@@ -101,7 +101,7 @@
 .builder-mobile #builderDesktopEditor:not(.phone-encounter-details)
   :is(.builder-tabs, #builderEncounterDock, #builderNextStep:disabled),
 .builder-mobile #builderDesktopEditor.phone-encounter-details #builderSelectionDock,
-.builder-ready .builder-mobile .builder-step-footer:has(#builderNextStep[hidden]) {
+.builder-ready .builder-mobile .builder-step-footer:has(#builderNextStep[hidden] + #builderCodeFooterActions[hidden]) {
   display: none;
 }
 
@@ -129,6 +129,48 @@
   background: #142b3c;
   box-shadow: none;
   transform: none;
+}
+
+.builder-mobile #builderDesktopEditor:has(.builder-basic-info-panel:not([hidden])) > .builder-tabs {
+  display: none;
+}
+
+.builder-mobile #builderDesktopEditor:has(.builder-basic-info-panel:not([hidden])) > .builder-phone-basic-progress {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.builder-phone-basic-progress h2 {
+  margin: 0;
+  color: var(--fg);
+  font-size: 1rem;
+}
+
+.builder-phone-basic-step {
+  display: flex;
+  justify-content: space-between;
+  color: var(--label);
+  font-size: 0.85rem;
+}
+
+.builder-phone-basic-step strong {
+  color: var(--accent);
+}
+
+.builder-phone-basic-segments {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.builder-phone-basic-segments span {
+  height: 0.25rem;
+  border-radius: 1em;
+  background: var(--border-soft);
+}
+
+.builder-phone-basic-segments span:nth-child(-n + 2) {
+  background: var(--accent);
 }
 
 .builder-mobile .builder-panels {
@@ -193,23 +235,17 @@
   background: #112737;
 }
 
-.builder-mobile #builderDesktopEditor:has(#builderCodesPanel:not([hidden]))
-  #builderPhoneVerificationDock:has(#pkhexVerificationStatus:not([hidden])) {
-  display: block;
-  flex: none;
+.builder-mobile #builderCodeFooterActions:not([hidden]) {
+  display: contents;
 }
 
-.builder-mobile #builderPhoneVerificationDock #pkhexVerificationStatus:not([hidden]) {
-  display: flex;
-  align-items: center;
+.builder-mobile .builder-step-footer .pkhex-verification-status {
+  order: -1;
+  grid-column: 1 / -1;
 }
 
-.builder-mobile #builderPhoneVerificationDock #pkhexVerificationText {
+.builder-mobile .builder-step-footer #pkhexVerificationText {
   flex: 1 1 8rem;
-}
-
-.builder-mobile #builderPhoneVerificationDock .pkhex-inline-action {
-  min-height: 2.75rem;
 }
 
 .builder-mobile .builder-step-message {
@@ -223,14 +259,14 @@
 }
 
 .builder-mobile .builder-step-footer button {
-  min-height: 2.75rem;
+  min-height: max(44px, 2.75rem);
 }
 
 .builder-mobile #builderPreviousStep {
   grid-column: 1;
 }
 
-.builder-mobile .builder-step-footer #builderNextStep {
+.builder-mobile .builder-step-footer :is(#builderNextStep, #generateBtn) {
   grid-column: 2;
 }
 
@@ -377,23 +413,39 @@
   min-height: 0;
 }
 
-.builder-mobile .mode-desc {
-  position: static;
-  max-width: none;
-  margin: 0;
-  padding: 0.55rem 0.7rem;
-  border-radius: 0.5rem;
-  background: var(--desktop-inset);
-  font-size: 0.8rem;
-  line-height: 1.35;
+.builder-mobile #builderEncounterDock {
+  margin-top: 0;
 }
 
-.builder-mobile .mode-desc::before {
-  content: none;
+.builder-mobile .builder-basic-info-panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
 }
 
-.builder-mobile #builderEncounterDock,
-.builder-mobile #builderTrainerDock,
+.builder-mobile .builder-basic-info-panel > .builder-info-card {
+  padding: 0.55rem;
+}
+
+.builder-mobile .builder-basic-info-panel h3 {
+  margin-bottom: 0.55rem;
+}
+
+.builder-mobile .builder-info-card .row:not(:where(.trainer-id-row, .checkbox-row)) {
+  display: flex;
+}
+
+.builder-mobile :is(#builderPokemonInfoDock, #builderTrainerDock) {
+  gap: 0.55rem;
+}
+
+.builder-mobile #builderTrainerDock {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.builder-mobile .builder-trainer-fields > :not(.builder-trainer-select-row) {
+  grid-column: 1 / -1;
+}
+
 .builder-mobile #builderExtrasDock {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -627,15 +679,6 @@
   padding-inline: 0.2rem;
 }
 
-.builder-mobile #builderTrainerDock .trainer-id-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.builder-mobile .trainer-id-row > .sid-shiny-status {
-  grid-column: 1 / -1;
-}
-
 .builder-mobile #builderExtrasDock > details {
   margin: 0;
   border: 1px solid var(--border-soft);
@@ -651,7 +694,7 @@
 
 .builder-mobile #outputCard {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.5rem;
   padding: 0;
   border: 0;
   background: transparent;
@@ -663,11 +706,15 @@
   content: none;
 }
 
-.builder-mobile :is(.builder-output-controls, .builder-output-settings, .builder-output-actions, .builder-output-workspace) {
+.builder-mobile :is(.builder-output-controls, .builder-output-actions, .builder-output-workspace, .builder-code-sidebar) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 0.65rem;
+}
+
+.builder-mobile .builder-output-controls {
+  gap: 0.5rem;
 }
 
 .builder-mobile #outputCard .code-target-tabs,
@@ -677,6 +724,8 @@
 
 .builder-mobile .code-target-tabs {
   display: grid;
+  flex: 1;
+  min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.2rem;
   padding: 0.22rem;
@@ -712,17 +761,22 @@
   min-height: 2.75rem;
 }
 
-.builder-mobile #generateBtn {
-  flex: 1 0 100%;
-  min-height: 2.75rem;
-  border-color: #a0e1f5;
-  background: #7fcce7;
-  color: #091c28;
-  font-weight: 750;
+.builder-mobile #codeHelpInline {
+  flex: none;
+  margin: 0;
 }
 
-.builder-mobile :is(#builderCodeToolsDock, #builderCodeHelpDock):has(> :not([hidden])) {
-  display: block;
+.builder-mobile .output-help-metang-link img {
+  width: max(44px, 2.75rem);
+  height: auto;
+}
+
+.builder-mobile .output-help-text {
+  display: none;
+}
+
+.builder-mobile .switch-box-converter {
+  margin: 0;
 }
 
 .builder-mobile .output-action-row {
@@ -756,7 +810,7 @@
 .builder-mobile #base64CodeDisplay {
   min-height: 8rem;
   margin: 0;
-  padding: 0.45rem;
+  padding: 0.2rem 0.45rem;
   border: 1px solid var(--border-soft);
   border-radius: 0.55rem;
   background: #081525;
@@ -770,7 +824,7 @@
 }
 
 .builder-mobile #base64CodeDisplay .base64-code-header {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.15rem;
 }
 
 .builder-mobile #base64CodeDisplay .base64-code-default-title {

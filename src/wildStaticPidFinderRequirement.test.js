@@ -46,6 +46,6 @@ assert.match(
   'clicking the grey Generate button must still mark and scroll to the first missing field',
 );
 assert.doesNotMatch(mainSource, /generateBtn\.disabled\s*=/);
-assert.match(html, /<button id="generateBtn" type="button" data-disabled="true" aria-disabled="true">Generate<\/button>/);
+assert.match(html, /<button id="generateBtn" type="button" data-disabled="true" aria-disabled="true">Generate Code<\/button>/);
 
 console.log('wild/static PID Finder requirement tests passed');

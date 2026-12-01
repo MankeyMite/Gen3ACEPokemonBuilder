@@ -249,16 +249,19 @@ try {
     const canOpenDetails = visible('builderNextStep') && next.textContent === 'Continue to Encounter Details' && !visible('level');
     next.click();
     const opensDetails = !visible('builderSelectionDock') && visible('builderTabEncounter') &&
-      ['level', 'expTotal', 'metLevel', 'metLocation-input'].every(visible) &&
+      ['originGame', 'metLevel', 'metLocation-input', 'ball-input'].every(visible) &&
+      !visible('nickname') && !visible('level') && !visible('expTotal') &&
       document.activeElement === get('builderTabEncounter');
     next.click();
-    const opensTrainer = visible('builderTrainerPanel');
+    const opensBasicInfo = visible('builderTrainerPanel') &&
+      ['nickname', 'level', 'expTotal', 'otName', 'tid', 'sid', 'otGender', 'language'].every(visible) &&
+      get('language').closest('#builderTrainerDock') && document.activeElement === get('builderPhoneBasicHeading');
     previous.click();
-    const returnsToDetails = visible('level') && previous.textContent === 'Change encounter';
+    const returnsToDetails = visible('metLevel') && !visible('level') && previous.textContent === 'Change encounter';
     previous.click();
     const canChangeEncounter = visible('builderSelectionDock') && !visible('builderTabEncounter') &&
       !visible('level') && get('shadowEncounter').value === encounter && document.activeElement === next;
-    return { waitsForExactEncounter, canOpenDetails, opensDetails, opensTrainer, returnsToDetails, canChangeEncounter };
+    return { waitsForExactEncounter, canOpenDetails, opensDetails, opensBasicInfo: Boolean(opensBasicInfo), returnsToDetails, canChangeEncounter };
   })()`);
   if (!Object.values(phoneEncounterTransition).every(Boolean)) {
     throw new Error(`Unexpected phone encounter transition: ${JSON.stringify(phoneEncounterTransition)}`);
@@ -834,20 +837,47 @@ try {
   const desktopLayout = await evaluate(client, `(() => {
     const generate = document.querySelector('#generateBtn').getBoundingClientRect();
     const status = document.querySelector('#pkhexVerificationStatus').getBoundingClientRect();
+    const back = document.querySelector('#builderPreviousStep');
+    const footer = back.parentElement.getBoundingClientRect();
+    const help = document.querySelector('#codeHelpMetangLink').getBoundingClientRect();
+    const target = document.querySelector('.code-target-tabs').getBoundingClientRect();
+    back.click();
+    const backsToExtras = !document.querySelector('#builderExtrasPanel').hidden;
+    document.querySelector('#builderNextStep').click();
+    const code = document.querySelector('#base64CodeDisplay');
+    const converter = document.querySelector('#switchBoxConverter');
+    document.querySelector('#codeTargetConsole').click();
+    const consoleBounds = code.getBoundingClientRect();
+    const converterHiddenForConsole = !converter.getClientRects().length;
+    document.querySelector('#codeTargetSwitch').click();
+    const switchBounds = code.getBoundingClientRect();
+    const rows = [...code.querySelectorAll('.base64-box-row')];
+    const lastExport = document.querySelector('#exportPk3Btn');
     return {
       visible: generate.width > 0 && status.width > 0,
-      inline: status.left >= generate.right && Math.abs(status.top - generate.top) < 12,
+      inline: status.right <= generate.left && Math.abs(status.top - generate.top) < 12,
+      footerAligned: Math.abs(generate.right - footer.right) < 1 && Math.abs(back.getBoundingClientRect().top - generate.top) < 1,
+      helpAtTopRight: help.width > 0 && help.left >= target.right && Math.abs(help.top - target.top) < 20,
+      backsToExtras,
+      returnsToCode: !document.querySelector('#builderCodesPanel').hidden && Boolean(document.querySelector('#base64Output').value),
       scrollHintHidden: !document.querySelector('#builderScrollHint').getClientRects().length,
+      converterHiddenForConsole,
+      converterBelowActions: converter.offsetHeight > 0 &&
+        converter.getBoundingClientRect().top >= lastExport.getBoundingClientRect().bottom,
+      codePositionStable: switchBounds.top === consoleBounds.top && switchBounds.left === consoleBounds.left &&
+        switchBounds.width === consoleBounds.width,
+      allBoxRowsVisible: rows.length === 14 && rows.every(row =>
+        row.getBoundingClientRect().bottom <= Math.min(switchBounds.bottom, innerHeight)),
     };
   })()`);
-  if (!desktopLayout.visible || !desktopLayout.inline || !desktopLayout.scrollHintHidden) {
+  if (!Object.values(desktopLayout).every(Boolean)) {
     throw new Error(`Unexpected desktop verification layout: ${JSON.stringify(desktopLayout)}`);
   }
 
   const mobileLayouts = [];
-  for (const [width, height] of [[320, 600], [360, 700], [390, 844], [430, 900]]) {
+  for (const [width, height] of [[320, 600], [360, 655], [360, 700], [390, 844], [430, 900]]) {
     await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width, height });
-    await waitFor(client, "document.body.classList.contains('builder-mobile')");
+    await waitFor(client, "document.body.classList.contains('builder-mobile') && document.querySelector('#generateBtn').offsetHeight >= 44");
     const layout = await evaluate(client, `(async () => {
       const panel = document.querySelector('#builderCodesPanel');
       const viewport = panel.parentElement;
@@ -871,6 +901,9 @@ try {
       viewport.scrollTop = viewport.scrollHeight;
       await settleLayout();
       const exportReachable = inViewport(document.querySelector('#exportPk3Btn'));
+      const converter = document.querySelector('#switchBoxConverter');
+      const converterReachable = inViewport(converter) &&
+        converter.getBoundingClientRect().top >= document.querySelector('#exportPk3Btn').getBoundingClientRect().bottom;
       const scrollHintHiddenAtBottom = !visible('#builderScrollHint');
       viewport.scrollTop = 0;
       await settleLayout();
@@ -878,8 +911,12 @@ try {
       panel.querySelector('[data-tab="hex"]').click();
       const hexDisplay = document.querySelector('#builderPhoneHexDisplay');
       const hexVisible = hexDisplay.textContent.length > 100 && inViewport(hexDisplay.firstElementChild) &&
-        !visible('#base64CodeDisplay');
+        !visible('#base64CodeDisplay') && !visible('#switchBoxConverter');
       const tabNavigationVisible = visible('#builderTabCodes') && document.querySelector('#builderNextStep').hidden;
+      const footer = document.querySelector('.builder-step-footer').getBoundingClientRect();
+      const generate = document.querySelector('#generateBtn').getBoundingClientRect();
+      const back = document.querySelector('#builderPreviousStep').getBoundingClientRect();
+      const status = document.querySelector('#pkhexVerificationStatus').getBoundingClientRect();
       panel.querySelector('[data-tab="base64"]').click();
       return {
         boxRows: boxRows.length,
@@ -888,18 +925,21 @@ try {
         noHorizontalOverflow,
         controlsVisible,
         exportReachable,
+        converterReachable,
         scrollHintHiddenAtBottom,
         scrollHintMatchesOverflow,
         hexVisible,
         tabNavigationVisible,
-        visibleInDock: visible('#builderPhoneVerificationDock #pkhexVerificationStatus'),
+        footerControlsAligned: visible('#builderCodeFooterActions #pkhexVerificationStatus') &&
+          generate.right <= footer.right && status.bottom <= generate.top && Math.abs(back.top - generate.top) < 1 &&
+          back.right <= generate.left && Math.round(generate.height) >= 44,
         paginated: Boolean(panel.querySelector('[data-phone-page-item], [data-phone-offscreen]')),
       };
     })()`);
-    if (layout.boxRows < 12 || (width >= 360 && !layout.allBoxRowsInView) || !layout.noHorizontalOverflow ||
-        !layout.controlsVisible || !layout.exportReachable || !layout.scrollHintHiddenAtBottom ||
+    if (layout.boxRows < 12 || (height >= 700 && !layout.allBoxRowsInView) || !layout.noHorizontalOverflow ||
+        !layout.controlsVisible || !layout.exportReachable || !layout.converterReachable || !layout.scrollHintHiddenAtBottom ||
         !layout.scrollHintMatchesOverflow || !layout.hexVisible || !layout.tabNavigationVisible ||
-        !layout.visibleInDock || layout.paginated) {
+        !layout.footerControlsAligned || layout.paginated) {
       throw new Error(`Unexpected mobile Codes layout at ${width} × ${height}: ${JSON.stringify(layout)}`);
     }
     mobileLayouts.push({ width, height, ...layout });
@@ -941,16 +981,72 @@ try {
     return state === 'verified' || state === 'failed' ? state : '';
   })()`);
 
-  const raceState = await evaluate(client, `(() => {
+  const raceReset = await evaluate(client, `(() => {
     document.querySelector('#codeTargetConsole').click();
+    const status = document.querySelector('#pkhexVerificationStatus');
+    const wasChecking = status.dataset.state === 'checking';
+    document.querySelector('#builderTabTrainer').click();
     const field = document.querySelector('#otName');
+    field.value = 'MAY';
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    return document.querySelector('#pkhexVerificationStatus').dataset.state;
+    document.querySelector('#builderTabCodes').click();
+    return {
+      wasChecking,
+      idle: status.dataset.state === 'idle' && status.hidden,
+      noReport: document.querySelector('#pkhexReportBtn').hidden && document.querySelector('#pkhexRetryBtn').hidden &&
+        !document.querySelector('#pkhexVerboseReport').textContent && !document.querySelector('#pkhexChecksList').children.length,
+      noCode: !document.querySelector('#base64Output').value && !document.querySelector('#hexOutput').value &&
+        !document.querySelector('.base64-box-row') && !document.querySelector('#gbaTextPreviewFont').closest('label').getClientRects().length,
+      copyDisabled: document.querySelector('#copyBase64Btn').disabled && document.querySelector('#copyHexBtn').disabled,
+      generateAvailable: !document.querySelector('#generateBtn').closest('[hidden]'),
+    };
   })()`);
-  if (raceState !== 'stale') throw new Error(`Edit did not mark the active request stale: ${raceState}`);
+  if (!Object.values(raceReset).every(Boolean)) {
+    throw new Error(`An edit did not clear generated output: ${JSON.stringify(raceReset)}`);
+  }
   await delay(750);
   const finalState = await evaluate(client, "document.querySelector('#pkhexVerificationStatus').dataset.state");
-  if (finalState !== 'stale') throw new Error(`A stale request overwrote the UI: ${finalState}`);
+  if (finalState !== 'idle') throw new Error(`A stale request overwrote the UI: ${finalState}`);
+
+  await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 360, height: 655 });
+  await waitFor(client, "document.body.classList.contains('builder-mobile')");
+  await evaluate(client, `(() => {
+    const get = id => document.getElementById(id);
+    const editField = (id, value) => {
+      const field = get(id);
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const edits = [
+      ['builderTabEncounter', () => {
+        const location = get('metLocation');
+        if (!location.selectById(location.value === '88' ? 89 : 88)) throw new Error('Could not select a met location');
+      }],
+      ['builderTabPid', () => editField('evHp', '4')],
+      ['builderTabMoves', () => {
+        const item = get('item');
+        if (!item.selectById(item.value === '1' ? 2 : 1)) throw new Error('Could not select a held item');
+      }],
+      ['builderTabExtras', () => {
+        document.querySelector('.contest-stats-section summary').click();
+        if (!get('builderPhoneDetailsContent').contains(get('contestCool'))) throw new Error('Contest stats sheet did not open');
+        editField('contestCool', '4');
+        get('builderPhoneDetails').close();
+      }],
+    ];
+    for (const [tab, edit] of edits) {
+      get('builderTabCodes').click();
+      get('generateBtn').click();
+      if (!get('base64Output').value) throw new Error('Expected generated code before editing ' + tab);
+      get(tab).click();
+      edit();
+      if (get('base64Output').value || get('hexOutput').value || !get('pkhexVerificationStatus').hidden) {
+        throw new Error('Editing ' + tab + ' left a previous generation visible');
+      }
+    }
+  })()`);
+  await client.send('Emulation.setDeviceMetricsOverride', desktopMetrics);
+  await waitFor(client, "document.body.classList.contains('builder-desktop')");
 
   const importedTrainerIdDice = await evaluate(client, `(async () => {
     const { parsePokemonBytes } = await import('./src/lib/gen3/builder.js');
@@ -962,17 +1058,18 @@ try {
       tidDisabled: document.querySelector('#tid').disabled, sidDisabled: document.querySelector('#sid').disabled,
       tidLock: document.querySelector('#tid').dataset.profileLocked, sidLock: document.querySelector('#sid').dataset.profileLocked,
       species: document.querySelector('#species').value }));
+    document.querySelector('#generateBtn').click();
     dice.click();
     const tid = Number(document.querySelector('#tid').value);
     const sid = Number(document.querySelector('#sid').value);
-    const stale = !document.querySelector('#generatedCodeStaleWarning').hidden;
+    const cleared = !document.querySelector('#base64Output').value && document.querySelector('#pkhexVerificationStatus').hidden;
     document.querySelector('#generateBtn').click();
     const hex = document.querySelector('#hexOutput').value.replace(/[^0-9a-f]/gi, '').toUpperCase();
     const exported = parsePokemonBytes(hex);
-    if (!stale || hex === ${legalHex} || exported.tid !== tid || exported.sid !== sid) {
-      throw new Error('Randomized imported IDs were not marked stale and written into the exported bytes');
+    if (!cleared || hex === ${legalHex} || exported.tid !== tid || exported.sid !== sid) {
+      throw new Error('Randomized imported IDs did not clear the output or were not written into the exported bytes');
     }
-    return { staleOutputMarked: stale, exportedIdsMatch: true };
+    return { generatedOutputCleared: true, exportedIdsMatch: true };
   })()`);
 
   const frlgBoxNames = await evaluate(client, `(async () => {

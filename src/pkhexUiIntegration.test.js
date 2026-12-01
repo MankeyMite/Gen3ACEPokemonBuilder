@@ -7,7 +7,7 @@ const clientSource = await readFile(new URL('./lib/pkhexValidator.js', import.me
 const workerSource = await readFile(new URL('./workers/pkhex-validator-worker.js', import.meta.url), 'utf8');
 const bridgeSource = await readFile(new URL('../pkhex-validator/ValidatorBridge.cs', import.meta.url), 'utf8');
 
-assert.match(html, /id="generateBtn"[\s\S]*?id="pkhexVerificationStatus"/);
+assert.match(html, /id="builderCodeFooterActions"[^>]*>[\s\S]*?id="pkhexVerificationStatus"[\s\S]*?id="generateBtn"/);
 assert.match(html, /id="pkhexReportOverlay"[\s\S]*?id="pkhexVerboseReport"/);
 assert.match(mainSource, /beginPkhexVerification\(new Uint8Array\(result\.bytes\), pkhexLegalityEnvironment\)/);
 assert.match(mainSource, /beginPkhexVerification\(new Uint8Array\(currentImportedBytes\), pkhexLegalityEnvironment\)/);
@@ -18,7 +18,7 @@ const onGenerateSource = mainSource.slice(
 assert(onGenerateSource.indexOf('const pristineOutput = tryBuildPristineImportedOutputs') < onGenerateSource.indexOf('_updateContestSheenAuto?.({ markImportedDirty: true })'), 'pristine imported output must be checked before auto-Sheen can dirty it');
 assert.match(mainSource, /const requestToken = \+\+pkhexGenerationToken/);
 assert.match(mainSource, /if \(requestToken !== pkhexGenerationToken\) return/);
-assert.match(mainSource, /markPkhexVerificationStale\(\)/);
+assert.match(mainSource, /function clearPkhexVerification\(\) \{\s*pkhexGenerationToken \+= 1;\s*latestPkhexAttempt = null;\s*latestPkhexResult = null;/);
 assert.match(mainSource, /function getPkhexVerboseLineSeverity\(line\)[\s\S]*?invalid[\s\S]*?fishy[\s\S]*?valid/);
 assert.match(mainSource, /function renderPkhexVerboseReport\(result\)[\s\S]*?element\.replaceChildren\(\)[\s\S]*?line\.textContent = part/);
 assert.match(mainSource, /renderPkhexVerboseReport\(latestPkhexResult\)/);

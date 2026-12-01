@@ -25,13 +25,14 @@ export function initDesktopBuilder() {
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
   const previous = document.getElementById('builderPreviousStep');
   const next = document.getElementById('builderNextStep');
-  const footer = next.parentElement;
+  const codeActions = document.getElementById('builderCodeFooterActions');
   const message = document.getElementById('builderStepMessage');
   const guidance = document.getElementById('builderGuidanceDock');
   const nav = editor.querySelector('.builder-tabs');
   const panelViewport = editor.querySelector('.builder-panels');
   const scrollHint = document.getElementById('builderScrollHint');
   const statsHeading = document.getElementById('builderStatsHeading');
+  const basicInfoHeading = document.getElementById('builderPhoneBasicHeading');
   const headerActions = document.querySelector('.builder-header-actions');
   const header = headerActions.parentElement;
   const phoneDiscoveryActions = document.getElementById('builderPhoneDiscoveryActions');
@@ -44,6 +45,9 @@ export function initDesktopBuilder() {
   for (const node of document.querySelectorAll('[data-builder-dock]')) {
     document.getElementById(node.dataset.builderDock).append(node);
   }
+  const languageRow = document.getElementById('builderLanguageRow');
+  const trainerFields = languageRow.parentElement;
+  const pokemonInfoDock = document.getElementById('builderPokemonInfoDock');
   for (const disclosure of extras) disclosure.name = 'builderExtras';
 
   const detailsDialog = document.getElementById('builderPhoneDetails');
@@ -85,13 +89,6 @@ export function initDesktopBuilder() {
   const searchPosition = document.createComment('PID finder search controls');
   searchControls.before(searchPosition);
   const mobileSearchDock = document.getElementById('pidFinderMobileSearchDock');
-  const outputActions = document.querySelector('.builder-output-actions');
-  const outputSidebar = outputActions.parentElement;
-  const mobileOutputActionsDock = document.getElementById('builderMobileOutputActionsDock');
-  const verificationStatus = document.getElementById('pkhexVerificationStatus');
-  const verificationPosition = document.createComment('code verification status');
-  verificationStatus.before(verificationPosition);
-  const phoneVerificationDock = document.getElementById('builderPhoneVerificationDock');
   const phoneStatActions = document.getElementById('phoneStatActions');
   const [ivHeading, evHeading] = document.querySelectorAll('#statGraph .stat-graph-header-label');
   const randomizeIvs = document.getElementById('randomizeIvsBtn');
@@ -137,10 +134,11 @@ export function initDesktopBuilder() {
   }
 
   function updateNavigation() {
+    const onCodes = tabs[active].id === 'builderTabCodes';
+    codeActions.hidden = !onCodes;
     if (isPhoneSetup()) {
       previous.hidden = true;
       next.hidden = !progress.originReady;
-      footer.hidden = false;
       next.textContent = 'Continue to Encounter Details';
       return;
     }
@@ -151,8 +149,7 @@ export function initDesktopBuilder() {
     previous.hidden = active === 0 && desktopQuery.matches;
     const backLabel = active === 0 && !desktopQuery.matches ? 'Change encounter' : 'Back';
     if (previous.textContent !== backLabel) previous.textContent = backLabel;
-    next.hidden = nextIndex >= tabs.length;
-    footer.hidden = nextIndex >= tabs.length;
+    next.hidden = onCodes;
     const label = shouldContinueToStats(last) ? 'Continue to Stats'
       : nextIndex < tabs.length ? `${needsReturn ? 'Return to' : 'Continue to'} ${tabs[nextIndex].textContent}`
       : '';
@@ -216,7 +213,10 @@ export function initDesktopBuilder() {
       panelViewport.scrollTop = 0;
       if (isPhoneHatchedPid()) updateNavigation();
     }
-    if (focus) tabs[active].focus({ preventScroll: true });
+    if (focus) {
+      const target = !desktopQuery.matches && tabs[active].id === 'builderTabTrainer' ? basicInfoHeading : tabs[active];
+      target.focus({ preventScroll: true });
+    }
   };
 
   tabs.forEach((tab, index) => tab.addEventListener('click', () => selectStep(index)));
@@ -274,6 +274,7 @@ export function initDesktopBuilder() {
 
   function setLayout() {
     const desktop = desktopQuery.matches;
+    (desktop ? pokemonInfoDock : trainerFields).append(languageRow);
     (desktop ? header : phoneDiscoveryActions).append(headerActions);
     importButton.textContent = desktop ? desktopImportLabel : 'Import';
     legalModeLabel.textContent = desktop ? desktopLegalModeLabel : 'Legal';
@@ -281,8 +282,6 @@ export function initDesktopBuilder() {
     if (desktop) {
       if (detailsDialog.open) detailsDialog.close();
       searchPosition.after(searchControls);
-      outputSidebar.prepend(outputActions);
-      verificationPosition.after(verificationStatus);
       guideDock.append(guide);
       ivHeading.append(randomizeIvs, ivHelp);
       evHeading.append(evHelp);
@@ -291,8 +290,6 @@ export function initDesktopBuilder() {
         document.querySelector('#importOverlay [data-import-tab="smogon"]').click();
       }
       mobileSearchDock.append(searchControls);
-      mobileOutputActionsDock.append(outputActions);
-      phoneVerificationDock.append(verificationStatus);
       phoneGuideDock.append(guide);
       phoneStatActions.append(randomizeIvs, ivHelp, evHelp);
     }
@@ -326,7 +323,7 @@ export function showPhoneBuilderField(field, block = 'start') {
 }
 
 export function showDesktopBuilderCodes() {
-  revealDesktopBuilderField(document.getElementById('generateBtn'));
+  revealDesktopBuilderField(document.getElementById('builderCodesPanel'));
 }
 
 function renderPreviewExperience(get, hasEncounter, speciesId, level) {
@@ -407,11 +404,5 @@ export function queueBuilderPreview() {
     get('builderPreviewPokerusCured').hidden = pokerus !== 'cured';
     renderPreviewExperience(get, hasEncounter, speciesId, level);
 
-    const verification = get('pkhexVerificationStatus');
-    const status = get('builderPreviewStatus');
-    status.hidden = verification.hidden;
-    status.dataset.state = verification.dataset.state;
-    get('builderPreviewVerification').textContent = get('pkhexVerificationText').textContent;
-    get('builderPreviewReport').hidden = get('pkhexReportBtn').hidden;
   });
 }
