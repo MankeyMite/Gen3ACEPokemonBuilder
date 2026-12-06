@@ -284,8 +284,8 @@ assert.match(
 );
 assert.match(
   html,
-  /\.japanese-code-panel \.code-line\{grid-template-columns:8ch 10\.5em minmax\(0,1fr\)\}/,
-  'Japanese full-width codes should reserve enough space before helper text',
+  /\.japanese-code-panel \.code-line\{grid-template-columns:8ch 10\.5em minmax\(0,1fr\) minmax\(140px,10rem\);grid-template-areas:"prefix code note preview"\}/,
+  'Japanese setup rows should reserve a right-side glyph preview column',
 );
 assert.match(
   inlineScript,
@@ -302,9 +302,44 @@ assert.match(
   /\['Hiragana', 'Katakana', 'Alphabet \/ numbers \/ symbols', 'Spaces \(any space works\)'\]/,
   'Japanese guides should describe their keyboard-page color meanings accurately',
 );
+assert.match(
+  inlineScript,
+  /\{box: 1,\s+text: 'かッほＮいリあぃ', note: 'big い; small ぃ', japaneseGlyphPreview: true\}/,
+  'Japanese Code 1 should describe the glyphs in code order',
+);
+assert.match(
+  inlineScript,
+  /\{box: 4,\s+text: 'アクぢいい', note: 'both big い', japaneseGlyphPreview: true\}/,
+  'Japanese Box 4 should use two big i glyphs and show its preview',
+);
+assert.doesNotMatch(
+  inlineScript,
+  /top left|bottom right/,
+  'Japanese i glyph notes should not rely on keyboard position wording',
+);
+assert.match(
+  inlineScript,
+  /japanese-code-glyph-preview[\s\S]*Japanese box-name glyph preview/,
+  'Japanese setup rows should render a labeled glyph preview on the right',
+);
 for (const color of ['blue', 'red', 'green', 'white']) {
   assert.match(html, new RegExp(`\\.code-color-swatch-${color}\\{background:`));
 }
+assert.match(
+  html,
+  /\.japanese-code-glyph-preview\{grid-area:preview;[\s\S]*background:#fff/,
+  'Japanese glyph previews should use the readable white preview treatment',
+);
+assert.match(
+  html,
+  /<script type="module">[\s\S]*japaneseBoxNameGlyphRenderer\.js/,
+  'Japanese setup should load the official glyph renderer',
+);
+assert.match(
+  inlineScript,
+  /japanese-code-glyph-canvas[\s\S]*data-japanese-glyph-text/,
+  'Japanese setup rows should provide their text to the official glyph renderer',
+);
 assert.match(
   html,
   /@media \(max-width:640px\)\{[\s\S]*?\.code-color-legend\{display:grid;grid-template-columns:1fr;align-items:start;gap:6px\}/,

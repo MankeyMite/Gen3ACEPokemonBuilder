@@ -65,9 +65,11 @@
     .code-char-jp-katakana,.japanese-legend-katakana{color:#f4b183;font-weight:700}
     .code-char-jp-alphabet,.japanese-legend-alphabet{color:#b7e27a;font-weight:700}
     .code-char-japanese-space{display:inline-block;width:1em;min-height:1.15em;border-bottom:2px solid rgba(255,255,255,.95)}
-    .japanese-code-panel .code-line{grid-template-columns:8ch 10.5em minmax(0,1fr)}
+    .japanese-code-panel .code-line{grid-template-columns:8ch 10.5em minmax(0,1fr) minmax(140px,10rem);grid-template-areas:"prefix code note preview"}
     .japanese-code-panel .code-box-main{font-family:"Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif}
     .japanese-code-panel .code-line-latin-display .code-box-main{font-family:"Atkinson Hyperlegible Mono",Consolas,monospace}
+    .japanese-code-glyph-preview{grid-area:preview;display:flex;align-items:center;min-width:0;min-height:28px;box-sizing:border-box;padding:3px 8px;border:1px solid rgba(128,210,255,.7);border-radius:.25rem;background:#fff;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+    .japanese-code-glyph-preview canvas{display:block;image-rendering:pixelated;max-width:100%;height:auto}
     .japanese-code-panel .char-red{color:#b7e27a}
     @media (max-width:900px){
       .setup-selectors{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -86,6 +88,8 @@
       .codes-box{padding:10px;gap:4px}
       .code-color-legend{display:grid;grid-template-columns:1fr;align-items:start;gap:6px}
       .codes-box .code-line{min-height:0;padding:8px 4px;grid-template-columns:7.5ch minmax(0,1fr);grid-template-areas:"prefix code" ". note";column-gap:.75ch;row-gap:2px;align-items:baseline}
+      .japanese-code-panel .code-line{grid-template-areas:"prefix code" ". note" ". preview"}
+      .japanese-code-glyph-preview{width:max-content;max-width:100%;margin-top:2px}
       .code-box-prefix,.code-box-main{width:auto}
       .code-box-main{min-width:0}
       .code-box-annotation{margin-top:2px;padding:2px 0 2px .65rem;border-left:2px solid rgba(159,183,201,.32);color:var(--muted);font:500 .8rem/1.4 system-ui,Segoe UI,Roboto,Arial;overflow-wrap:normal;word-break:normal}
@@ -418,19 +422,19 @@
 
       // Japanese Emerald setup: the game-typable Japanese spaces are preserved in the strings.
       var japaneseEmeraldRows = [
-        {box: 1,  text: 'かッほＮいリあぃ', note: 'top left ぃ; bottom right い'},
-        {box: 2,  text: 'れすＶこミ　Ｗ', note: 'one space before Ｗ'},
-        {box: 3,  text: 'あぅあごきｈミび'},
-        {box: 4,  text: 'アクぢいい', note: 'bottom right い'},
-        {box: 5,  text: 'ぞ　　　　めｗＶ', note: 'four spaces after ぞ'},
-        {box: 6,  text: 'ｄ♂　むよ２いＶ', note: 'one space after ♂; bottom right い'},
-        {box: 7,  text: 'ＷＥＬＤＲ　ぎ１', note: 'one space after Ｒ'},
-        {box: 8,  text: 'にリあぇｚんちｈ'},
-        {box: 9,  text: 'Ａず　ｌｑｍ　ａ', note: 'spaces after ず and ｍ'},
-        {box: 10, text: 'ぺょのＺＥあＥの'},
-        {box: 11, text: 'かぅくるかｇくぐ'},
-        {box: 12, text: 'ず　Ｔぞほミ　ｌ', note: 'spaces after ず and ミ'},
-        {box: 13, text: 'ムぬあぉｔｓ　　', note: 'required: two trailing spaces'}
+        {box: 1,  text: 'かッほＮいリあぃ', note: 'big い; small ぃ', japaneseGlyphPreview: true},
+        {box: 2,  text: 'れすＶこミ　Ｗ', note: 'one space before Ｗ', japaneseGlyphPreview: true},
+        {box: 3,  text: 'あぅあごきｈミび', japaneseGlyphPreview: true},
+        {box: 4,  text: 'アクぢいい', note: 'both big い', japaneseGlyphPreview: true},
+        {box: 5,  text: 'ぞ　　　　めｗＶ', note: 'four spaces after ぞ', japaneseGlyphPreview: true},
+        {box: 6,  text: 'ｄ♂　むよ２いＶ', note: 'one space after ♂; big い', japaneseGlyphPreview: true},
+        {box: 7,  text: 'ＷＥＬＤＲ　ぎ１', note: 'one space after Ｒ', japaneseGlyphPreview: true},
+        {box: 8,  text: 'にリあぇｚんちｈ', japaneseGlyphPreview: true},
+        {box: 9,  text: 'Ａず　ｌｑｍ　ａ', note: 'spaces after ず and ｍ', japaneseGlyphPreview: true},
+        {box: 10, text: 'ぺょのＺＥあＥの', japaneseGlyphPreview: true},
+        {box: 11, text: 'かぅくるかｇくぐ', japaneseGlyphPreview: true},
+        {box: 12, text: 'ず　Ｔぞほミ　ｌ', note: 'spaces after ず and ミ', japaneseGlyphPreview: true},
+        {box: 13, text: 'ムぬあぉｔｓ　　', note: 'required: two trailing spaces', japaneseGlyphPreview: true}
       ];
 
       // Language-specific DexReg payloads imported from the supplied .b64 files.
@@ -854,7 +858,7 @@
         return compact + trailing;
       }
 
-      function buildCodeLineHTML(box, text, useHTML, highlightBoxNum, note, preserveLatinDisplay){
+      function buildCodeLineHTML(box, text, useHTML, highlightBoxNum, note, preserveLatinDisplay, japaneseGlyphText){
         var prefixHTML = highlightBoxNum ? fmtBoxWarning(box) : escHTML(fmtBox(box));
         var compactText = compactCodeText(text);
         var cleanNote = String(note || '').trim();
@@ -884,13 +888,16 @@
           + (preserveLatinDisplay ? ' code-line-latin-display' : '');
         var noteHTML = cleanNote ? '<span class="code-box-annotation">' + escHTML(cleanNote) + '</span>' : '';
         var boxHTML = '<span class="code-box-prefix">' + prefixHTML + '</span><span class="code-box-main">' + codeHTML + '</span>';
-        return '<div class="' + lineClass + '">' + (isSkipNote ? noteHTML + boxHTML : boxHTML + noteHTML) + '</div>';
+        var japaneseGlyphHTML = japaneseGlyphText
+          ? '<span class="japanese-code-glyph-preview" role="img" aria-label="Japanese box-name glyph preview"><canvas class="japanese-code-glyph-canvas" data-japanese-glyph-text="' + escHTML(japaneseGlyphText) + '" aria-hidden="true"></canvas></span>'
+          : '';
+        return '<div class="' + lineClass + '">' + (isSkipNote ? noteHTML + boxHTML : boxHTML + noteHTML) + japaneseGlyphHTML + '</div>';
       }
 
       function buildPanelHTML(rows, useHTML){
         var html = '<div class="panel-inner"><div class="codes-box">' + buildCodeColorLegendHTML();
         rows.forEach(function(r){
-          html += buildCodeLineHTML(r.box, r.text, useHTML, !!r.highlightBoxNum, r.note, !!r.preserveLatinDisplay);
+          html += buildCodeLineHTML(r.box, r.text, useHTML, !!r.highlightBoxNum, r.note, !!r.preserveLatinDisplay, r.japaneseGlyphPreview ? r.text : '');
           if(r.helper) html += '<div class="code-box-helper">' + escHTML(r.helper) + '</div>';
         });
         html += '</div></div>';
@@ -1010,6 +1017,7 @@
         html += '<li><a class="builder-start-link" href="https://mankeymite.github.io/Gen3ACEPokemonBuilder/">Open the Gen 3 ACE Pokémon Builder</a></li>';
         html += '</ul></div>';
         p1.innerHTML = html;
+        renderJapaneseGlyphPreviews();
 
         ['code2','code3','code4','code5'].forEach(function(id){
           var panel = document.getElementById(id);
@@ -1202,6 +1210,10 @@
             el.replaceChild(frag, node);
           });
         });
+      }
+
+      function renderJapaneseGlyphPreviews(){
+        if(window.renderJapaneseBoxNameGlyphPreviews) window.renderJapaneseBoxNameGlyphPreviews();
       }
 
       /* ============================================================
@@ -1475,6 +1487,12 @@
       updateInstructionsForGame();
       refreshModeUI();
     })();
+  </script>
+  <script type="module">
+    import { renderJapaneseBoxNameGlyphPreviews } from '../src/lib/gen3/japaneseBoxNameGlyphRenderer.js';
+
+    window.renderJapaneseBoxNameGlyphPreviews = renderJapaneseBoxNameGlyphPreviews;
+    renderJapaneseBoxNameGlyphPreviews();
   </script>
 </body>
 </html>

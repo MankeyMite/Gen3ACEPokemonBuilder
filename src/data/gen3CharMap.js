@@ -110,4 +110,34 @@ export const FRLG_CHAR_MAP = {
   '+': 0x2E,
 };
 
+const JAPANESE_CHAR_MAP = {
+  '　': 0x00,
+  '！': 0xAB,
+  '？': 0xAC,
+  '。': 0xAD,
+  'ー': 0xAE,
+  '・': 0xAF,
+  '♂': 0xB5,
+  '♀': 0xB6,
+};
+
+function addJapaneseGlyphRange(start, characters) {
+  Array.from(characters).forEach((character, index) => {
+    JAPANESE_CHAR_MAP[character] = start + index;
+  });
+}
+
+addJapaneseGlyphRange(
+  0x01,
+  'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんぁぃぅぇぉゃゅょがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽっ',
+);
+addJapaneseGlyphRange(
+  0x51,
+  'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォャュョガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポッ',
+);
+addJapaneseGlyphRange(0xA1, '０１２３４５６７８９');
+addJapaneseGlyphRange(0xBB, 'ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ');
+addJapaneseGlyphRange(0xD5, 'ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ');
+
+export { JAPANESE_CHAR_MAP };
 export const GEN3_CHAR_MAP = EMERALD_CHAR_MAP;
