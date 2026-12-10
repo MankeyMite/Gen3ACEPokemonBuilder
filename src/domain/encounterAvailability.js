@@ -262,7 +262,8 @@ export function migrateStaticEncounterSelection(speciesId, selection) {
   if (index < encounters.length) return selection;
 
   // Older saves indexed separate Pokémon Box choices after the regular encounters.
-  const encounter = encounters.filter(candidate => candidate.method4)[index - encounters.length];
+  const previousBoxChoices = encounters.filter(candidate => [1, 2].some(gameId => candidate.method4Games?.includes(gameId)));
+  const encounter = previousBoxChoices[index - encounters.length];
   return getStaticPidMethods(encounter, game).includes(4)
     ? `${encounters.indexOf(encounter)}:${game}`
     : selection;

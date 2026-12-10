@@ -18,6 +18,11 @@ assert.equal(matchesStaticPidIv(pid, { ...method4, spe: 3 }, [1, 4]), false);
 assert.equal(matchesStaticPidIv(pid, { ...method4, hp: 32 }, [1, 4]), false);
 assert.equal(matchesStaticPidIv(pid + 1, method4, [1, 4]), false);
 
+// Documented retail FRLG Togepi Egg (PKHeX issue #4404, origin seed 0x388A2E32).
+const togepiIVs = { hp: 26, atk: 3, def: 21, spa: 28, spd: 21, spe: 31 };
+assert.equal(matchesStaticPidIv(0x59999995, togepiIVs, [4]), true);
+assert.equal(matchesStaticPidIv(0x59999995, togepiIVs, [1]), false);
+
 const messages = [];
 const self = { postMessage: message => messages.push(message) };
 runInNewContext(readFileSync(new URL('./rng-worker.js', import.meta.url), 'utf8'), { self });

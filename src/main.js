@@ -4546,7 +4546,9 @@ function boot(){
         const category = STATIC_CATEGORIES.find(item => item.id === encounter.category)?.label || 'Static';
         const sourceName = SPECIES.find(([id]) => Number(id) === Number(encounter.species))?.[1] || 'Pokémon';
         const sourcePrefix = Number(encounter.species) === Number(speciesId) ? '' : `${sourceName} — `;
-        option.textContent = `${sourcePrefix}${category} — ${getOriginGameLabel(gameId)} — ${getLocationLabel(encounter.location)} — Lv${encounter.level}`;
+        const place = getLocationLabel(encounter.giftLocation ?? encounter.location);
+        const detail = encounter.giftLocation ? `${place} (gift Egg)` : `${place} — Lv${encounter.level}`;
+        option.textContent = `${sourcePrefix}${category} — ${getOriginGameLabel(gameId)} — ${detail}`;
         select.appendChild(option);
       }
     });
@@ -5024,13 +5026,16 @@ function boot(){
           errors.push('This in-game trade Pokémon cannot be shiny');
         }
       }
-    } else if (mode === 'static' && getSelectedStaticEncounter()?.method4) {
+    } else if (mode === 'static' && getSelectedStaticEncounter()?.method4Games) {
       const encounter = getSelectedStaticEncounter();
       const methods = getStaticPidMethods(encounter, $('#originGame')?.value);
       if (metLocationId !== encounter.location) errors.push('Met location must match the selected static encounter');
       if (metLevel !== encounter.level) errors.push(`Met level must be ${encounter.level} for this encounter`);
       if (Boolean($('#fatefulEncounter')?.checked) !== Boolean(encounter.fateful)) {
         errors.push('Fateful Encounter must match the selected static encounter');
+      }
+      if (encounter.fixedBall && Number($('#ball').value) !== encounter.fixedBall) {
+        errors.push('Ball must match the selected static encounter');
       }
       if (pidFinderResultActive && !matchesStaticPidIv(parsePidInput($('#pid').value), getCurrentIVs(), methods)) {
         errors.push('PID and IVs must match an RNG method available for this encounter and origin game');
@@ -5060,6 +5065,12 @@ function boot(){
         // Fixed event Pokémon have predetermined PID
         expectedPID = encounter.fixedPID;
         isKnownPID = (currentPID === expectedPID);
+      } else if (pidFinderResultActive) {
+        const methods = getStaticPidMethods(detailedStaticEncounter, originGame);
+        isKnownPID = true;
+        if (!matchesStaticPidIv(currentPID, getCurrentIVs(), methods)) {
+          errors.push('PID and IVs must match an RNG method available for this encounter and origin game');
+        }
       } else {
         // Non-fixed legendaries use preset PIDs based on nature
         const natureIndex = Number($('#nature').value || 0);
@@ -5126,7 +5137,7 @@ function boot(){
       if (encounter.fixedEvent && encounter.fixedIVs) {
         // Fixed event Pokémon have predetermined IVs
         expectedIVs = encounter.fixedIVs;
-      } else {
+      } else if (!pidFinderResultActive) {
         // Non-fixed legendaries use preset IVs based on nature
         const natureIndex = Number($('#nature').value || 0);
         const originGame = Number($('#originGame')?.value || encounter.defaultOriginGame || 2);
@@ -5158,12 +5169,7 @@ function boot(){
       }
       
       // Check if met location was changed (if it has a default)
-      if (encounter.defaultMetLocationId) {
-        const currentMetLocation = Number($('#metLocation').value);
-        if (currentMetLocation !== encounter.defaultMetLocationId) {
-          errors.push('Met location cannot be changed for this legendary');
-        }
-      }
+      if (metLocationId !== detailedStaticEncounter.location) errors.push('Met location must match the selected static encounter');
       
       // Check origin game legality (complex rules for different legendaries)
       const currentOriginGame = Number($('#originGame').value);
@@ -12825,7 +12831,8 @@ function initPidFinder(updateLegalityStatus) {
     }
     const tid = Number(pfTidInput.value) & 0xffff;
     const sid = Number(pfSidInput.value) & 0xffff;
-    if (staticPidMethods.includes(4) && (!pfTidInput.value || !pfSidInput.value || !isValidRSTrainerId(tid, sid))) {
+    if (staticPidMethods.includes(4) && isRubySapphireOriginGame(gameId) &&
+        (!pfTidInput.value || !pfSidInput.value || !isValidRSTrainerId(tid, sid))) {
       resetPendingResult('Enter a valid Ruby or Sapphire TID/SID pair for this encounter.');
       pfSidInput.focus();
       return;
@@ -13618,6 +13625,8 @@ function initPidFinder(updateLegalityStatus) {
       ? `BACD [BACD_M] (${Number.isFinite(Number(r.seedIndex)) ? Number(r.seedIndex) : '?'}-${Number.isFinite(Number(r.subIndex)) ? Number(r.subIndex) : '?'})`
       : r.method;
     if (statusSpan) {
+      const staticEncounter = getSelectedStaticEncounter();
+      const encounterLevel = r.metLevels?.[0] ?? (staticEncounter?.isEgg ? IS_EGG_OVERRIDE_LEVEL : staticEncounter?.level);
       statusSpan.textContent = r.method === 'Channel'
         ? `PID set (Channel, SID ${r.sid})`
         : r.method === 'CXD_EREADER'
@@ -13626,7 +13635,7 @@ function initPidFinder(updateLegalityStatus) {
           ? `PID set (${r.method === 'CXD_COLO_STARTER' ? 'Colosseum starter' : 'XD starter'}, seed-derived TID ${resultTid} / SID ${resultSid})`
         : isBACDResult
           ? `PID set (${bacdStatusLabel}, seed 0x${Number(r.originSeed ?? r.seed ?? 0).toString(16).toUpperCase().padStart(4, '0')})`
-          : `PID set (${statusMethod === 'CXD' ? 'CXD' : 'Method ' + statusMethod}, Lv ${r.metLevels?.[0] ?? getSelectedStaticEncounter()?.level ?? '?'})`;
+          : `PID set (${statusMethod === 'CXD' ? 'CXD' : 'Method ' + statusMethod}, Lv ${encounterLevel ?? '?'})`;
     }
     try { _validateForm?.(); } catch (e) {}
     try { updateLegalityStatus(); } catch (e) {}

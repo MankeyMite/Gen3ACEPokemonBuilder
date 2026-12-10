@@ -26,22 +26,34 @@ assert.equal(getEncountersForSpeciesGame(410, 3).length, 1, 'Deoxys has an Emera
 assert.equal(getEncountersForSpeciesGame(410, 4).length, 1, 'Deoxys has a FireRed Birth Island encounter');
 assert.equal(getEncountersForSpeciesGame(410, 5).length, 1, 'Deoxys has a LeafGreen Birth Island encounter');
 
-const method4Encounters = STATIC_ENCOUNTER_LIST.filter(encounter => encounter.method4);
+const newMauvilleVoltorb = getEncounterForSpecies(100, 3);
+assert.equal(newMauvilleVoltorb.location, 62);
+assert.equal(newMauvilleVoltorb.level, 25);
+assert.deepEqual(newMauvilleVoltorb.games, [1, 2, 3]);
+assert.equal(STATIC_ENCOUNTER_LIST.some(encounter => encounter.species === 101 && encounter.location === 62), false);
+
+const waterLabyrinthEgg = getEncounterForSpecies(175, 4);
+assert.equal(waterLabyrinthEgg.giftLocation, 160);
+assert.equal(waterLabyrinthEgg.level, 0);
+assert.equal(waterLabyrinthEgg.isEgg, true);
+assert.equal(waterLabyrinthEgg.fixedBall, 4);
+
+const method4Encounters = STATIC_ENCOUNTER_LIST.filter(encounter => encounter.method4Games);
 assert.deepEqual(method4Encounters.map(encounter => [encounter.species,
   encounter.games.filter(game => getStaticPidMethods(encounter, game).includes(4)),
 ]), [
-  [401, [1, 2]], [402, [1, 2]], [403, [1, 2]], [406, [1, 2]],
+  [175, [4, 5]], [401, [1, 2]], [402, [1, 2]], [403, [1, 2]], [406, [1, 2]],
   [405, [2]], [404, [1]], [407, [2]], [408, [1]],
 ]);
 for (const encounter of method4Encounters) {
   for (const game of [1, 2, 3, 4, 5]) {
     const eligible = encounter.games.includes(game);
-    const expected = !eligible ? [] : game <= 2 ? [1, 4] : [1];
+    const expected = !eligible ? [] : game === 3 ? [1] : [1, 4];
     assert.deepEqual(getStaticPidMethods(encounter, game), expected);
     if (eligible) assert.deepEqual(getEncountersForSpeciesGame(encounter.species, game), [encounter]);
   }
 }
-for (const encounter of STATIC_ENCOUNTER_LIST.filter(row => !row.method4)) {
+for (const encounter of STATIC_ENCOUNTER_LIST.filter(row => !row.method4Games)) {
   for (const game of encounter.games) assert.deepEqual(getStaticPidMethods(encounter, game), [1]);
 }
 

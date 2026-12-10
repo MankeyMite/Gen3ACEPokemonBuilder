@@ -49,6 +49,12 @@ assert.equal(migrateStaticEncounterSelection(408, '2:1'), '0:1', 'Move saved Box
 assert.equal(migrateStaticEncounterSelection(405, '1:3'), '1:3', 'Keep an existing Emerald Groudon selection');
 assert.equal(migrateStaticEncounterSelection(404, '2:2'), '2:2', 'Do not move a Kyogre to an encounter in Ruby');
 
+const newMauvilleVoltorb = getStaticEncountersForSpecies(101).find(encounter => encounter.species === 100 && encounter.location === 62);
+assert.equal(getMinimumLevelForEncounterEvolution(101, newMauvilleVoltorb.species, newMauvilleVoltorb.level), 30);
+const waterLabyrinthTogepi = getStaticEncountersForSpecies(176).find(encounter => encounter.species === 175);
+assert.equal(waterLabyrinthTogepi.giftLocation, 160);
+assert.equal(getMinimumLevelForEncounterEvolution(176, waterLabyrinthTogepi.species, 5), 6);
+
 const mysteryData = JSON.parse(await readFile(
   new URL('../data/Mystery gift pokemon gen 3.json', import.meta.url),
   'utf8'
