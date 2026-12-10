@@ -52,6 +52,7 @@ export function renderBase64Code(display, text, fontProfile = 'emerald') {
   const lines = value.split('\n');
   const hasShiftedBoxes = value.includes('no trailing spaces!');
   const previews = [];
+  let boxRows = null;
   let lineStartOffset = 0;
 
   lines.forEach((rawLine) => {
@@ -61,6 +62,11 @@ export function renderBase64Code(display, text, fontProfile = 'emerald') {
 
     const boxMatch = line.match(/^(\s*)(Box\s+\d+:)(\s*)(\([^)]*\))(.*)$/i);
     if (boxMatch) {
+      if (!boxRows) {
+        boxRows = document.createElement('span');
+        boxRows.className = 'base64-box-rows';
+        display.appendChild(boxRows);
+      }
       const [, leading, prefixText, prefixSpace, codeText, annotationText] = boxMatch;
       lineElement.classList.add('base64-box-row');
       const entry = document.createElement('span');
@@ -93,7 +99,9 @@ export function renderBase64Code(display, text, fontProfile = 'emerald') {
       previews.push(renderGen3BoxNameGlyphs(canvas, codeText.slice(1, -1), fontProfile).catch(() => {
         preview.remove();
       }));
+      boxRows.appendChild(lineElement);
     } else {
+      boxRows = null;
       lineElement.classList.add('base64-code-header');
       if (hasShiftedBoxes && line === 'Box names (BASE64):') {
         const title = document.createElement('span');
@@ -106,9 +114,9 @@ export function renderBase64Code(display, text, fontProfile = 'emerald') {
       } else {
         lineElement.textContent = line;
       }
+      display.appendChild(lineElement);
     }
 
-    display.appendChild(lineElement);
     lineStartOffset += rawLine.length + 1;
   });
   Promise.all(previews).then(() => alignBase64PreviewGlyphs(display));

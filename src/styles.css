@@ -970,8 +970,14 @@ input:focus, select:focus, textarea:focus {
   border-radius: 2px;
 }
 
-#base64CodeDisplay .base64-code-line:not(.base64-code-header) + .base64-code-line:not(.base64-code-header) {
-  margin-top: 1px;
+.base64-box-rows {
+  display: block;
+}
+
+#base64CodeDisplay .base64-box-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .base64-box-row {

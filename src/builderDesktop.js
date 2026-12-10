@@ -6,7 +6,7 @@ import { expForLevel } from './lib/exp.js';
 import { connectPhonePageControls } from './builderPhonePages.js';
 import { alignBase64PreviewGlyphs } from './lib/gen3/base64CodeDisplay.js';
 
-const desktopQuery = window.matchMedia('(min-width: 1000px)');
+const desktopQuery = window.matchMedia(document.body.dataset.desktopLayout);
 const previewFields = new Set(['gender', 'ability', 'item-input', 'pokerusStatus', ...GEN3_RIBBON_CONTROLS.map(control => control.id)]);
 const formatNumber = new Intl.NumberFormat();
 let selectStep;
@@ -18,6 +18,55 @@ let progress = {
     builderTabEncounter: { fields: ['species-input'], message: 'Choose a Pokémon to continue.' },
   },
 };
+
+function initFullscreenToggle(button) {
+  const root = document.documentElement;
+  const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const nativeAvailable = Boolean(enter && exit) && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false;
+  const nativeActive = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  let expanded = false;
+  let changing = false;
+
+  function update() {
+    const active = expanded || nativeActive();
+    const entered = active && !document.body.classList.contains('builder-fullscreen');
+    const usesExpandedView = expanded || !nativeAvailable;
+    document.body.classList.toggle('builder-fullscreen', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', usesExpandedView ? 'Expanded view' : 'Fullscreen');
+    button.title = usesExpandedView ? (expanded ? 'Exit expanded view' : 'Expand view')
+      : (active ? 'Exit fullscreen' : 'Enter fullscreen');
+    if (entered) requestAnimationFrame(() => {
+      const display = document.getElementById('base64CodeDisplay');
+      const rows = display.querySelector('.base64-box-rows');
+      if (rows?.getClientRects().length && getComputedStyle(rows).display === 'grid') {
+        display.scrollIntoView({ block: 'start' });
+      }
+    });
+  }
+
+  button.addEventListener('click', async () => {
+    if (changing) return;
+    changing = true;
+    if (nativeActive()) {
+      try { await exit.call(document); } catch (_) { /* The browser still controls fullscreen. */ }
+    } else if (expanded) {
+      expanded = false;
+    } else if (nativeAvailable) {
+      try { await enter.call(root, { navigationUI: 'hide' }); } catch (_) { expanded = true; }
+    } else {
+      expanded = true;
+    }
+    changing = false;
+    update();
+  });
+
+  document.addEventListener('fullscreenchange', update);
+  document.addEventListener('webkitfullscreenchange', update);
+  button.disabled = false;
+  update();
+}
 
 export function initDesktopBuilder() {
   const editor = document.getElementById('builderDesktopEditor');
@@ -32,7 +81,16 @@ export function initDesktopBuilder() {
   const panelViewport = editor.querySelector('.builder-panels');
   const scrollHint = document.getElementById('builderScrollHint');
   const statsHeading = document.getElementById('builderStatsHeading');
-  const basicInfoHeading = document.getElementById('builderPhoneBasicHeading');
+  const phoneStepCount = document.getElementById('builderPhoneStepCount');
+  const phoneStepSelect = document.getElementById('builderPhoneStepSelect');
+  const phoneStepSegments = editor.querySelector('.builder-phone-step-segments');
+  const fullscreenButton = document.getElementById('builderFullscreenToggle');
+  const phoneStepBar = fullscreenButton.parentElement;
+  const siteHeader = document.querySelector('.builder-site-header');
+  const segments = tabs.map(() => document.createElement('span'));
+  phoneStepSegments.replaceChildren(...segments);
+  phoneStepSelect.replaceChildren(...tabs.map((tab, index) => new Option(tab.textContent.trim(), index)));
+  initFullscreenToggle(fullscreenButton);
   const headerActions = document.querySelector('.builder-header-actions');
   const header = headerActions.parentElement;
   const phoneDiscoveryActions = document.getElementById('builderPhoneDiscoveryActions');
@@ -182,6 +240,7 @@ export function initDesktopBuilder() {
     editor.classList.toggle('phone-encounter-details', phoneEncounterDetails);
     if (last === 0 && active !== 0) {
       active = 0;
+      editor.scrollTop = 0;
       panelViewport.scrollTop = 0;
     }
     const needsReturn = active > last;
@@ -192,7 +251,13 @@ export function initDesktopBuilder() {
       tab.tabIndex = selected ? 0 : -1;
       tab.setAttribute('aria-selected', String(selected));
       panels[index].hidden = !selected;
+      phoneStepSelect.options[index].disabled = tab.disabled;
+      segments[index].classList.toggle('is-complete', index <= active);
     });
+    phoneStepSelect.disabled = isPhoneSetup();
+    phoneStepSelect.value = String(active);
+    const stepCount = `Step ${active + 1} of ${tabs.length}`;
+    if (phoneStepCount.textContent !== stepCount) phoneStepCount.textContent = stepCount;
 
     const blocker = progress.blockers[tabs[needsReturn ? last : active].id];
     const instruction = active !== 0 || attemptedStep ? blocker?.message || '' : '';
@@ -210,16 +275,18 @@ export function initDesktopBuilder() {
     phoneEncounterDetails = encounterDetails || index > 0;
     syncProgress();
     if (resetScroll) {
+      editor.scrollTop = 0;
       panelViewport.scrollTop = 0;
       if (isPhoneHatchedPid()) updateNavigation();
     }
     if (focus) {
-      const target = !desktopQuery.matches && tabs[active].id === 'builderTabTrainer' ? basicInfoHeading : tabs[active];
+      const target = desktopQuery.matches ? tabs[active] : phoneStepSelect;
       target.focus({ preventScroll: true });
     }
   };
 
   tabs.forEach((tab, index) => tab.addEventListener('click', () => selectStep(index)));
+  phoneStepSelect.addEventListener('change', () => selectStep(Number(phoneStepSelect.value)));
   nav.addEventListener('keydown', event => {
     const last = lastAvailableStep();
     const destinations = {
@@ -276,6 +343,7 @@ export function initDesktopBuilder() {
     const desktop = desktopQuery.matches;
     (desktop ? pokemonInfoDock : trainerFields).append(languageRow);
     (desktop ? header : phoneDiscoveryActions).append(headerActions);
+    (desktop ? siteHeader : phoneStepBar).append(fullscreenButton);
     importButton.textContent = desktop ? desktopImportLabel : 'Import';
     legalModeLabel.textContent = desktop ? desktopLegalModeLabel : 'Legal';
     (desktop ? legalModeToggle.parentElement : legalModeToggle).prepend(legalModeLabel);

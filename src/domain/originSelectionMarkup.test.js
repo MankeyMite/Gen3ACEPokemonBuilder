@@ -29,7 +29,7 @@ assert.match(html, /<select id="cxdTradeEncounter"><\/select>/);
 assert.match(html, /\.internal-builder-control,[\s\S]*?display:\s*none\s*!important;/);
 assert.match(html, /\.row\.builder-origin-row\s*\{[\s\S]*?display:\s*block;/);
 assert.match(html, /#pokemonOrigin\s*\{[\s\S]*?width:\s*min\(100%,\s*240px\);/);
-assert.match(html, /<body class="builder-setup-pending">/);
+assert.match(html, /<body\b[^>]*\bclass="builder-setup-pending"[^>]*>/);
 assert.match(html, /id="builderSetupStage"/);
 assert.match(html, /id="builderSetupGuidance"[^>]*aria-live="polite"/);
 assert.match(html, /class="row builder-species-row"/);

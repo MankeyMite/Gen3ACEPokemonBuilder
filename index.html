@@ -2333,9 +2333,9 @@
   <link rel="stylesheet" href="./src/builderDesktop.css" />
   <link rel="stylesheet" href="./src/builderMobile.css" />
 </head>
-<body class="builder-setup-pending">
+<body class="builder-setup-pending" data-desktop-layout="(min-width: 1000px) and (min-height: 540px), (min-width: 1000px) and (pointer: fine)">
   <script>
-    document.body.classList.add(matchMedia('(min-width: 1000px)').matches ? 'builder-desktop' : 'builder-mobile');
+    document.body.classList.add(matchMedia(document.body.dataset.desktopLayout).matches ? 'builder-desktop' : 'builder-mobile');
   </script>
   <!-- Pokéball shadow background -->
   <div class="bg-scene" aria-hidden="true">
@@ -2435,10 +2435,15 @@
           <button type="button" role="tab" id="builderTabExtras" aria-controls="builderExtrasPanel" aria-selected="false" tabindex="-1" disabled>Extras</button>
           <button type="button" role="tab" id="builderTabCodes" aria-controls="builderCodesPanel" aria-selected="false" tabindex="-1" disabled>Codes</button>
         </div>
-        <div class="builder-phone-basic-progress">
-          <h2 id="builderPhoneBasicHeading" tabindex="-1">Build Your Pokémon</h2>
-          <div class="builder-phone-basic-step"><span>Step 2 of 6</span><strong>Basic Info</strong></div>
-          <div class="builder-phone-basic-segments" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="builder-phone-progress">
+          <div class="builder-phone-step">
+            <span id="builderPhoneStepCount" aria-live="polite">Step 1 of 6</span>
+            <select id="builderPhoneStepSelect" aria-label="Build step" aria-describedby="builderPhoneStepCount" disabled>
+              <option value="0">Encounter</option>
+            </select>
+            <button id="builderFullscreenToggle" type="button" aria-label="Fullscreen" aria-pressed="false" title="Enter fullscreen" disabled><span aria-hidden="true">⛶</span></button>
+          </div>
+          <div class="builder-phone-step-segments" aria-hidden="true"></div>
         </div>
         <div class="builder-panels">
           <section class="builder-panel builder-encounter-panel" id="builderEncounterPanel" role="tabpanel" aria-labelledby="builderTabEncounter">

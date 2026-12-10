@@ -177,7 +177,7 @@ export async function initProfileWorkspace({
   const siteFooter = document.querySelector('.site-footer');
   const footerPosition = document.createComment('site footer');
   siteFooter.before(footerPosition);
-  const desktopLayout = window.matchMedia('(min-width: 1000px)');
+  const desktopLayout = window.matchMedia(document.body.dataset.desktopLayout);
   const placeFooter = () => {
     if (desktopLayout.matches) footerPosition.after(siteFooter);
     else drawer.append(siteFooter);

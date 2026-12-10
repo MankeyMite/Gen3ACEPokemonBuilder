@@ -519,7 +519,8 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-exact-selection,
-.builder-phone-basic-progress {
+.builder-phone-progress,
+#builderFullscreenToggle {
   display: none;
 }
 
