@@ -914,7 +914,7 @@
 }
 
 .builder-mobile #pidFinderOverlay :is(#pidFinderSummary, .pid-finder-filters, #pfRngManipulation,
-  .pid-finder-methods, #pfHatchedNotice, #pfCancel, #pfPendingStatus:empty),
+  #pfHatchedNotice, #pfCancel, #pfPendingStatus:empty),
 .builder-mobile #pidFinderOverlay:has(#pfSearchWorkspace:not([hidden])) :is(.pid-finder-identity-grid, .pid-finder-confirm-actions),
 .builder-mobile #pidFinderOverlay:has(#pfSearchWorkspace[hidden]) #pidFinderMobileSearchDock,
 .builder-mobile #pidFinderOverlay .pid-finder-identity-grid > :not(.pf-pid-field),

@@ -1,6 +1,7 @@
 import { SPECIES } from '../data/species.gen3.js';
 import {
   STATIC_ENCOUNTER_LIST,
+  getStaticPidMethods,
   isLegendary,
 } from '../data/staticEncounters.gen3.js';
 import { WILD_ENCOUNTERS } from '../data/wildEncounters.gen3.js';
@@ -250,6 +251,21 @@ export function getMysteryEventsForSpecies(speciesId, mysteryEvents = {}, myster
 export function getStaticEncountersForSpecies(speciesId) {
   const lineage = getLineageSet(speciesId);
   return STATIC_ENCOUNTER_LIST.filter(encounter => lineage.has(Number(encounter.species)));
+}
+
+export function migrateStaticEncounterSelection(speciesId, selection) {
+  const match = /^(\d+):([12])$/.exec(String(selection ?? ''));
+  if (!match) return selection;
+  const encounters = getStaticEncountersForSpecies(speciesId);
+  const index = Number(match[1]);
+  const game = Number(match[2]);
+  if (index < encounters.length) return selection;
+
+  // Older saves indexed separate Pokémon Box choices after the regular encounters.
+  const encounter = encounters.filter(candidate => candidate.method4)[index - encounters.length];
+  return getStaticPidMethods(encounter, game).includes(4)
+    ? `${encounters.indexOf(encounter)}:${game}`
+    : selection;
 }
 
 export function getShadowEncountersForSpecies(speciesId) {

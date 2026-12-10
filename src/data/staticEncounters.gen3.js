@@ -8,7 +8,8 @@
  *                   (1=Sapphire, 2=Ruby, 3=Emerald, 4=FireRed, 5=LeafGreen)
  *   location     – met location ID
  *   lockMetFields – lock the level and location in Legal Mode for this encounter
- *   method       – PID generation method (1 = Method 1, 4 = Method 4, etc.)
+ *   method       – default PID generation method
+ *   method4      – Ruby/Sapphire can also yield Method 4 through Pokémon Box Adventure Mode
  *   fixedBall    – ball forced into (4 = Poké Ball); omit if catchable in any ball
  *   isEgg        – true for egg gifts
  *   moves        – array of move IDs when egg/gift has preset moves
@@ -18,8 +19,6 @@
  *   roamTruncIVs – true when roamer IVs are truncated (RS only; not Emerald)
  *   nickname     – forced nickname string (e.g. Japanese Mew)
  *   language     – forced language ID (1 = Japanese)
- *
- * Changing a species' PID generation method: just edit the `method` field.
  *
  * Source: PKHeX Encounters3RSE.cs, Encounters3FRLG.cs, EncounterStatic3.cs
  */
@@ -143,14 +142,14 @@ export const STATIC_ENCOUNTER_LIST = [
   // ══════════════════════════════════════════════════════════════════
 
   // Regis (RSE)
-  { category: 'legends', species: 401, level: 40, games: [...RSE], location: 82,  method: 1 }, // Regirock @ Desert Ruins
-  { category: 'legends', species: 402, level: 40, games: [...RSE], location: 81,  method: 1 }, // Regice @ Island Cave
-  { category: 'legends', species: 403, level: 40, games: [...RSE], location: 83,  method: 1 }, // Registeel @ Ancient Tomb
-  { category: 'legends', species: 406, level: 70, games: [...RSE], location: 85,  method: 1 }, // Rayquaza @ Sky Pillar
+  { category: 'legends', species: 401, level: 40, games: [...RSE], location: 82,  method: 1, method4: true }, // Regirock @ Desert Ruins
+  { category: 'legends', species: 402, level: 40, games: [...RSE], location: 81,  method: 1, method4: true }, // Regice @ Island Cave
+  { category: 'legends', species: 403, level: 40, games: [...RSE], location: 83,  method: 1, method4: true }, // Registeel @ Ancient Tomb
+  { category: 'legends', species: 406, level: 70, games: [...RSE], location: 85,  method: 1, method4: true }, // Rayquaza @ Sky Pillar
 
   // Version-specific box legendaries
-  { category: 'legends', species: 405, level: 45, games: [RUB], location: 72,  method: 1 }, // Groudon @ Cave of Origin (Ruby)
-  { category: 'legends', species: 404, level: 45, games: [SAP], location: 72,  method: 1 }, // Kyogre @ Cave of Origin (Sapphire)
+  { category: 'legends', species: 405, level: 45, games: [RUB], location: 72,  method: 1, method4: true }, // Groudon @ Cave of Origin (Ruby)
+  { category: 'legends', species: 404, level: 45, games: [SAP], location: 72,  method: 1, method4: true }, // Kyogre @ Cave of Origin (Sapphire)
   { category: 'legends', species: 404, level: 70, games: [EME], location: 203, method: 1 }, // Kyogre @ Marine Cave (Emerald)
   { category: 'legends', species: 405, level: 70, games: [EME], location: 205, method: 1 }, // Groudon @ Terra Cave (Emerald)
 
@@ -179,12 +178,18 @@ export const STATIC_ENCOUNTER_LIST = [
   { category: 'events', species: 151, level: 30, games: [EME], location: 201, lockMetFields: true, method: 1, fateful: true, language: 1, nickname: 'ミュウ' }, // Mew @ Faraway Island
 
   // Latias & Latios — Southern Island (Eon Ticket)
-  { category: 'events', species: 407, level: 50, games: [RUB], location: 73, method: 1 },                      // Latias @ Southern Island (Ruby — natural)
-  { category: 'events', species: 408, level: 50, games: [SAP], location: 73, method: 1 },                      // Latios @ Southern Island (Sapphire — natural)
+  { category: 'events', species: 407, level: 50, games: [RUB], location: 73, method: 1, method4: true, lockMetFields: true }, // Latias @ Southern Island (Ruby)
+  { category: 'events', species: 408, level: 50, games: [SAP], location: 73, method: 1, method4: true, lockMetFields: true }, // Latios @ Southern Island (Sapphire)
   { category: 'events', species: 407, level: 50, games: [EME], location: 73, method: 1, fateful: true },       // Latias @ Southern Island (Emerald — Eon Ticket)
   { category: 'events', species: 408, level: 50, games: [EME], location: 73, method: 1, fateful: true },       // Latios @ Southern Island (Emerald — Eon Ticket)
 
 ];
+
+export function getStaticPidMethods(encounter, gameId) {
+  const game = Number(gameId);
+  if (!encounter?.games.includes(game)) return [];
+  return encounter.method4 && RS.includes(game) ? [encounter.method, 4] : [encounter.method];
+}
 
 // ─── Derived lookups ──────────────────────────────────────────────
 

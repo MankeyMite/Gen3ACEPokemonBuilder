@@ -38,8 +38,16 @@ import {
   getXDTradesForSpecies,
   isSpeciesAvailableForOrigin,
   isSupportedSpecies,
+  migrateStaticEncounterSelection,
   reconcileOriginForSpecies,
 } from './encounterAvailability.js';
+
+assert.equal(migrateStaticEncounterSelection(406, '1:1'), '0:1', 'Move saved Box Rayquaza to Sapphire Sky Pillar');
+assert.equal(migrateStaticEncounterSelection(405, '2:2'), '0:2', 'Move saved Box Groudon to Ruby Cave of Origin');
+assert.equal(migrateStaticEncounterSelection(404, '2:1'), '0:1', 'Move saved Box Kyogre to Sapphire Cave of Origin');
+assert.equal(migrateStaticEncounterSelection(408, '2:1'), '0:1', 'Move saved Box Latios to Sapphire Southern Island');
+assert.equal(migrateStaticEncounterSelection(405, '1:3'), '1:3', 'Keep an existing Emerald Groudon selection');
+assert.equal(migrateStaticEncounterSelection(404, '2:2'), '2:2', 'Do not move a Kyogre to an encounter in Ruby');
 
 const mysteryData = JSON.parse(await readFile(
   new URL('../data/Mystery gift pokemon gen 3.json', import.meta.url),

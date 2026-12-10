@@ -10,7 +10,7 @@ import { MOVES, MOVES_MAP, getMoveMaxPP } from './data/moves.gen3.js';
 import { BALLS } from './data/balls.gen3.js';
 import { LOCATIONS } from './data/locations.gen3.js';
 import { PID_PRESETS } from './data/pid_presets.gen3.js';
-import { STATIC_ENCOUNTERS, isRegiSpeciesId, STATIC_CATEGORIES } from './data/staticEncounters.gen3.js';
+import { STATIC_ENCOUNTERS, isRegiSpeciesId, STATIC_CATEGORIES, getStaticPidMethods } from './data/staticEncounters.gen3.js';
 import { getLegendaryPreset, isColosseumXDLegendary } from './data/legendaryPresets.gen3.js';
 import { buildPokemonBytes, toHexString, toFormattedHex, toBase64Emerald, coreSource, parsePokemonBytes, parseBase64Emerald, buildDecryptedPokemonFile, convertPk3CanonicalToEk3Raw, convertEk3RawToPk3Canonical, getPokerusStateFromStatus, getPokerusStatusFromState } from './lib/gen3/builder.js';
 import { GROUP, expForLevel, levelForExp } from './lib/exp.js';
@@ -45,6 +45,7 @@ import { getDirectWildMoveOverride } from './lib/gen3/wildMoveLegality.js';
 import { getDefaultLevelUpMoveIds } from './lib/gen3/defaultLevelUpMoves.js';
 import { getDirectLevelUpLearnsetForOriginGame, getLevelUpLearnsetForOriginGame } from './lib/gen3/levelUpLearnsets.js';
 import { adjustShinySidForRSTrainerId, findNearestValidRSTrainerSid, isValidRSTrainerId } from './lib/gen3/rsTrainerId.js';
+import { matchesStaticPidIv } from './lib/gen3/staticPid.js';
 import { canRandomizeTrainerIds, generateTrainerId } from './lib/gen3/trainerIdRandomizer.js';
 import { normalizeGeneratedAbilityBit, resolvePidFinderAbilityBit } from './domain/pidFinderAbility.js';
 import { getGen3ResultFrame } from './domain/gen3InitialSeedFrame.js';
@@ -67,6 +68,7 @@ import {
   getStaticEncountersForSpecies,
   getSupportedSpecies,
   getXDTradesForSpecies,
+  migrateStaticEncounterSelection,
   reconcileOriginForSpecies,
 } from './domain/encounterAvailability.js';
 import {
@@ -3735,15 +3737,19 @@ function refreshMoveExclusions() {
   updateMovesForSpecies(speciesId, { preserveValue: true });
 }
 
-function getCurrentHiddenPower() {
-  return calculateHiddenPower({
+function getCurrentIVs() {
+  return {
     hp: Number($('#ivHp')?.value || 0),
     atk: Number($('#ivAtk')?.value || 0),
     def: Number($('#ivDef')?.value || 0),
     spa: Number($('#ivSpAtk')?.value || 0),
     spd: Number($('#ivSpDef')?.value || 0),
     spe: Number($('#ivSpe')?.value || 0)
-  });
+  };
+}
+
+function getCurrentHiddenPower() {
+  return calculateHiddenPower(getCurrentIVs());
 }
 
 // Update Hidden Power display based on current IV values
@@ -5017,6 +5023,17 @@ function boot(){
         if (trade.shinyLocked && ((((pid >>> 16) ^ (pid & 0xFFFF)) ^ (currentTid ^ currentSid)) < 8)) {
           errors.push('This in-game trade Pokémon cannot be shiny');
         }
+      }
+    } else if (mode === 'static' && getSelectedStaticEncounter()?.method4) {
+      const encounter = getSelectedStaticEncounter();
+      const methods = getStaticPidMethods(encounter, $('#originGame')?.value);
+      if (metLocationId !== encounter.location) errors.push('Met location must match the selected static encounter');
+      if (metLevel !== encounter.level) errors.push(`Met level must be ${encounter.level} for this encounter`);
+      if (Boolean($('#fatefulEncounter')?.checked) !== Boolean(encounter.fateful)) {
+        errors.push('Fateful Encounter must match the selected static encounter');
+      }
+      if (pidFinderResultActive && !matchesStaticPidIv(parsePidInput($('#pid').value), getCurrentIVs(), methods)) {
+        errors.push('PID and IVs must match an RNG method available for this encounter and origin game');
       }
     } else if (
       mode === 'static' &&
@@ -9515,7 +9532,7 @@ function boot(){
       } catch (e) {}
     }
 
-    // For non-fixed events, apply legendary PID and IV preset based on selected nature
+    // Non-fixed encounters use a Method 1 preset until a finder result is selected.
     if (!encounter.fixedEvent) {
       const natureIndex = Number($('#nature').value || 0);
       const originGame = gameId || 2;
@@ -10064,6 +10081,11 @@ function boot(){
   function applyWorkspaceModeState(mode, modeState, pidFinderState) {
     const modeSelect = document.getElementById('encounterMode');
     if (!modeSelect?.querySelector(`option[value="${CSS.escape(String(mode))}"]`)) return false;
+    if (mode === 'static' && modeState?.fields?.staticEncounter) {
+      const { fields } = modeState;
+      const staticEncounter = migrateStaticEncounterSelection(fields.species, fields.staticEncounter);
+      modeState = { ...modeState, fields: { ...fields, staticEncounter } };
+    }
 
     pidFinderResultActive = false;
     pidFinderHadSelection = false;
@@ -11421,7 +11443,7 @@ function boot(){
   document.addEventListener('input', markImportedDirty, true);
   document.addEventListener('change', markImportedDirty, true);
 
-  initPidFinder();
+  initPidFinder(updateLegalityStatus);
   if (startupSpeciesId) {
     speciesAutocomplete?.selectById?.(startupSpeciesId);
   } else if (startupSpeciesQuery) {
@@ -11788,7 +11810,7 @@ let pfWorkerSnapshots = [];
 let pfAllResults = [];
 let pfIsRoamerTruncated = false;
 
-function initPidFinder() {
+function initPidFinder(updateLegalityStatus) {
   const overlay  = document.getElementById('pidFinderOverlay');
   const btn      = document.getElementById('pidFinderBtn');
   const closeBtn = document.getElementById('pidFinderClose');
@@ -11825,6 +11847,7 @@ function initPidFinder() {
   const resultsSection = document.getElementById('pidFinderResults');
   const resultsScroll = resultsSection.querySelector('.pid-finder-results-scroll');
   const ivRanges = overlay.querySelector('.pid-finder-iv-ranges');
+  const methodOptions = overlay.querySelector('.pid-finder-methods');
   const isPhonePidFinder = () => document.body.classList.contains('builder-mobile');
   let pendingPidFinderResult = null;
   let pendingPidFinderRow = null;
@@ -12151,6 +12174,11 @@ function initPidFinder() {
         if (confirmBtn) confirmBtn.disabled = true;
         if (pendingStatus) pendingStatus.textContent = `TID or SID changed. Enter a ${wantShinyCheckbox?.checked ? 'shiny' : 'non-shiny'} PID for the new IDs before confirming.`;
       } else if (currentEncounterMode !== 'hatched') {
+        if (methodOptions?.classList.contains('is-selectable') && pfWorkers.length) {
+          stopSearch({ showPartialResults: false });
+          progressFill.style.width = '0%';
+          progressText.textContent = 'Ready';
+        }
         resetPendingResult('Trainer IDs changed. Search and select a new legal PID.');
       }
     });
@@ -12438,6 +12466,9 @@ function initPidFinder() {
     }
 
     const currentGameId = Number($('#originGame').value) || 3;
+    const staticPidMethods = getStaticPidMethods(getSelectedStaticEncounter(), currentGameId);
+    const canSelectStaticMethods = staticPidMethods.includes(4) && isCurrentOriginSelectionResolved();
+    methodOptions?.classList.toggle('is-selectable', canSelectStaticMethods);
     const mysteryMethod = getMysteryPidMethod();
     const selectedCXDForPF = currentEncounterMode === 'cxd_shadow' ? getSelectedCXDEncounter() : null;
     const isChannelPF = mysteryMethod === 'CHANNEL';
@@ -12639,6 +12670,14 @@ function initPidFinder() {
           pfShinyEl.disabled = true;
         }
       }
+    } else if (canSelectStaticMethods) {
+      for (const [checkbox, method] of [[pfM1, 1], [pfM2, 2], [pfM4, 4]]) {
+        if (!checkbox) continue;
+        const allowed = staticPidMethods.includes(method);
+        checkbox.checked = allowed;
+        checkbox.parentElement.style.display = allowed ? '' : 'none';
+        if (allowed) relabelCheckbox(checkbox, `Method ${method}`);
+      }
     } else if (currentEncounterMode === 'static' || currentEncounterMode === 'roamer') {
       // Static and roamer encounters use Method 1 only
       const label = currentEncounterMode === 'roamer' ? 'Method H-1-Roaming' : 'Method 1';
@@ -12712,6 +12751,7 @@ function initPidFinder() {
     try { mainOriginGame.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
     syncRngManipulationUi({ resetSeed: true });
     if (rngStartSeedInput) rngStartSeedInput.dataset.gameId = String(pfOriginGame.value);
+    if (currentEncounterMode === 'static' && pfWorkers.length) stopSearch({ showPartialResults: false });
     resetPendingResult('Origin game changed. Search and select a legal PID.');
   });
 
@@ -12754,20 +12794,42 @@ function initPidFinder() {
   }
   stopBtn.addEventListener('click', () => stopSearch());
 
-  function resetPhoneSearch() {
-    if (!isPhonePidFinder() || !hasClickedSearch) return;
+  function resetSearchSettings(message = '') {
     hasClickedSearch = false;
     stopSearch({ showPartialResults: false });
     resetPendingResult();
-    if (pendingStatus) pendingStatus.textContent = '';
+    if (pendingStatus) pendingStatus.textContent = message;
     progressFill.style.width = '0%';
     progressText.textContent = 'Ready';
   }
+
+  function resetPhoneSearch() {
+    if (isPhonePidFinder() && hasClickedSearch) resetSearchSettings();
+  }
+
+  methodOptions?.addEventListener('change', () => {
+    if (!hasClickedSearch || !methodOptions.classList.contains('is-selectable')) return;
+    resetSearchSettings('Methods changed. Search again.');
+    if (confirmBtn) confirmBtn.disabled = true;
+  });
 
   /* â”€â”€ Start search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   searchBtn.addEventListener('click', () => {
     const phoneSearch = isPhonePidFinder();
+    const gameId = Number($('#originGame').value) || 3;
+    const staticPidMethods = getStaticPidMethods(getSelectedStaticEncounter(), gameId);
+    if (currentEncounterMode === 'static' && !isCurrentOriginSelectionResolved()) {
+      resetPendingResult('Select a static encounter that matches the origin game.');
+      return;
+    }
+    const tid = Number(pfTidInput.value) & 0xffff;
+    const sid = Number(pfSidInput.value) & 0xffff;
+    if (staticPidMethods.includes(4) && (!pfTidInput.value || !pfSidInput.value || !isValidRSTrainerId(tid, sid))) {
+      resetPendingResult('Enter a valid Ruby or Sapphire TID/SID pair for this encounter.');
+      pfSidInput.focus();
+      return;
+    }
     if (!hasClickedSearch) {
       hasClickedSearch = true;
       searchBtn.classList.remove('is-search-required');
@@ -12780,8 +12842,6 @@ function initPidFinder() {
     const pidParityPreference = getPidParityPreferenceForPidFinder(speciesId);
     const pfGenderVal    = (phoneSearch ? $('#gender') : $('#pfGender')).value;
     const genderThreshold = getGenderThreshold(speciesId);
-    const tid = Number(document.getElementById('pfTid').value) & 0xFFFF;
-    const sid = Number(document.getElementById('pfSid').value) & 0xFFFF;
     const wantShiny = !!document.getElementById('pfShiny')?.checked;
 
     // Map gender to numeric code for worker: 0=female 1=male 2=genderless 3=any
@@ -12805,12 +12865,14 @@ function initPidFinder() {
     pfIsRoamerTruncated = currentEncounterMode === 'roamer' &&
       roamerHasTruncatedIVs(speciesId, Number($('#originGame').value) || 3);
 
-    const methods = [
-      document.getElementById('pfMethod1').checked,
-      document.getElementById('pfMethod2').checked,
-      document.getElementById('pfMethod4').checked
-    ];
-    if (!methods[0] && !methods[1] && !methods[2]) { alert('Select at least one method.'); return; }
+    const methods = [1, 2, 4].map(method =>
+      (currentEncounterMode !== 'static' || staticPidMethods.includes(method)) &&
+      document.getElementById(`pfMethod${method}`).checked
+    );
+    if (!methods.some(Boolean)) {
+      resetPendingResult('Select at least one method.');
+      return;
+    }
     const rngWindow = phoneSearch ? null : readRngWindow();
     if (rngWindow === false) return;
 
@@ -12853,7 +12915,6 @@ function initPidFinder() {
     stopBtn.disabled   = false;
 
     // Determine which worker to use
-    const gameId     = Number($('#originGame').value) || 3;
     activeSearchMetLocationId = currentEncounterMode === 'wild'
       ? readCurrentMetLocationId()
       : null;
@@ -13164,7 +13225,7 @@ function initPidFinder() {
     // Determine if encounter-chain validation was active
     const gameId     = Number($('#originGame').value) || 3;
     const locationId = activeSearchMetLocationId ?? readCurrentMetLocationId();
-    const hadValidation = !!(ENCOUNTER_SLOTS[gameId] && ENCOUNTER_SLOTS[gameId][locationId]);
+    const hadValidation = currentEncounterMode === 'wild' && Boolean(ENCOUNTER_SLOTS[gameId]?.[locationId]);
 
     const capped = filtered.slice(0, 25);
     if (pfAllResults.length === 0) {
@@ -13565,7 +13626,7 @@ function initPidFinder() {
           ? `PID set (${r.method === 'CXD_COLO_STARTER' ? 'Colosseum starter' : 'XD starter'}, seed-derived TID ${resultTid} / SID ${resultSid})`
         : isBACDResult
           ? `PID set (${bacdStatusLabel}, seed 0x${Number(r.originSeed ?? r.seed ?? 0).toString(16).toUpperCase().padStart(4, '0')})`
-          : `PID set (${statusMethod === 'CXD' ? 'CXD' : 'Method ' + statusMethod}, Lv ${r.metLevels ? r.metLevels[0] : '?'})`;
+          : `PID set (${statusMethod === 'CXD' ? 'CXD' : 'Method ' + statusMethod}, Lv ${r.metLevels?.[0] ?? getSelectedStaticEncounter()?.level ?? '?'})`;
     }
     try { _validateForm?.(); } catch (e) {}
     try { updateLegalityStatus(); } catch (e) {}

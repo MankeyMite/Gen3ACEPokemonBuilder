@@ -2179,7 +2179,7 @@ body.encounter-roamer .shiny-external { display: none; }
 #pfAbility[hidden],
 #pfPidParity[hidden] { display: none !important; }
 
-.pid-finder-methods { display: none !important; }
+.pid-finder-methods:not(.is-selectable) { display: none !important; }
 
 .pid-rng-panel {
   margin: 0.65rem 0 1rem;
