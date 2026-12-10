@@ -121,6 +121,25 @@ async function waitFor(client, expression, timeout = 120_000) {
   throw new Error(`Timed out waiting for: ${expression}`);
 }
 
+// These helpers also run inside the page via Runtime.evaluate.
+function phoneStepMatches(number, label) {
+  const count = document.getElementById('builderPhoneStepCount');
+  const picker = document.getElementById('builderPhoneStepSelect');
+  return count.getClientRects().length > 0 && count.textContent === 'Step ' + number + ' of 6' &&
+    picker.getClientRects().length > 0 && picker.selectedOptions[0]?.textContent === label &&
+    !document.querySelector('.builder-tabs').getClientRects().length;
+}
+
+function choosePhoneStep(label) {
+  const picker = document.getElementById('builderPhoneStepSelect');
+  const option = [...picker.options].find(option => option.textContent === label);
+  if (!picker.getClientRects().length || picker.disabled || !option || option.disabled) {
+    throw new Error('Phone step unavailable: ' + label);
+  }
+  picker.value = option.value;
+  picker.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 try {
   const target = await waitForTarget();
   const client = await connectDebugger(target.webSocketDebuggerUrl);
@@ -234,6 +253,7 @@ try {
   const phoneEncounterTransition = await evaluate(client, `(() => {
     const get = id => document.getElementById(id);
     const visible = id => get(id).getClientRects().length > 0;
+    const stepMatches = ${phoneStepMatches};
     const choose = (id, value) => {
       const select = get(id);
       select.value = value;
@@ -241,25 +261,27 @@ try {
     };
     const next = get('builderNextStep');
     const previous = get('builderPreviousStep');
+    const picker = get('builderPhoneStepSelect');
     if (!get('species').selectById(244)) throw new Error('Could not select Entei on mobile.');
     choose('pokemonOrigin', 'cxd_shadow');
     const encounter = get('shadowEncounter').options[1].value;
-    const waitsForExactEncounter = !visible('builderNextStep') && !visible('builderTabEncounter');
+    const waitsForExactEncounter = !visible('builderNextStep') && stepMatches(1, 'Encounter') && picker.disabled;
     choose('shadowEncounter', encounter);
     const canOpenDetails = visible('builderNextStep') && next.textContent === 'Continue to Encounter Details' && !visible('level');
     next.click();
-    const opensDetails = !visible('builderSelectionDock') && visible('builderTabEncounter') &&
+    const opensDetails = !visible('builderSelectionDock') && stepMatches(1, 'Encounter') && !picker.disabled &&
       ['originGame', 'metLevel', 'metLocation-input', 'ball-input'].every(visible) &&
       !visible('nickname') && !visible('level') && !visible('expTotal') &&
-      document.activeElement === get('builderTabEncounter');
+      document.activeElement === picker;
     next.click();
-    const opensBasicInfo = visible('builderTrainerPanel') &&
+    const opensBasicInfo = visible('builderTrainerPanel') && stepMatches(2, 'Basic Info') &&
       ['nickname', 'level', 'expTotal', 'otName', 'tid', 'sid', 'otGender', 'language'].every(visible) &&
-      get('language').closest('#builderTrainerDock') && document.activeElement === get('builderPhoneBasicHeading');
+      get('language').closest('#builderTrainerDock') && document.activeElement === picker;
     previous.click();
-    const returnsToDetails = visible('metLevel') && !visible('level') && previous.textContent === 'Change encounter';
+    const returnsToDetails = stepMatches(1, 'Encounter') && visible('metLevel') && !visible('level') &&
+      previous.textContent === 'Change encounter';
     previous.click();
-    const canChangeEncounter = visible('builderSelectionDock') && !visible('builderTabEncounter') &&
+    const canChangeEncounter = visible('builderSelectionDock') && stepMatches(1, 'Encounter') && picker.disabled &&
       !visible('level') && get('shadowEncounter').value === encounter && document.activeElement === next;
     return { waitsForExactEncounter, canOpenDetails, opensDetails, opensBasicInfo: Boolean(opensBasicInfo), returnsToDetails, canChangeEncounter };
   })()`);
@@ -290,7 +312,7 @@ try {
       return bounds.height > 0 && bounds.top >= content.top && bounds.bottom <= content.bottom;
     };
     return {
-      compactTabs: get('builderTabPid').getBoundingClientRect().height < 44,
+      compactProgress: (${phoneStepMatches})(3, 'PID & Stats'),
       filtersInView: fullyInView(get('pfWantShiny').closest('label')) &&
         fullyInView(get('pfMinAtk')) && fullyInView(get('pfMaxAtk')) && visible('pfSearch'),
       simpleControls: ['pidFinderSummary', 'pfTid', 'pfSid', 'pfPid', 'pfNature', 'pfConfirm', 'pfCancel', 'pfStop']
@@ -344,7 +366,7 @@ try {
       document.getElementById('ivAtk').value === '31';
   })()`);
   if (!phonePidApplied) throw new Error('Selecting a phone PID result should apply it and reveal Stats.');
-  await evaluate(client, "document.getElementById('builderTabEncounter').click(); document.getElementById('builderPreviousStep').click()");
+  await evaluate(client, `(${choosePhoneStep})('Encounter'); document.getElementById('builderPreviousStep').click()`);
 
   await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 480 });
   const hatchedStatsNavigation = await evaluate(client, `(async () => {
@@ -382,7 +404,9 @@ try {
     throw new Error(`Unexpected phone hatched Stats navigation: ${JSON.stringify(hatchedStatsNavigation)}`);
   }
   const phoneRibbons = await evaluate(client, `(async () => {
-    document.getElementById('builderTabExtras').click();
+    const chooseStep = ${choosePhoneStep};
+    chooseStep('Extras');
+    const showsExtras = (${phoneStepMatches})(5, 'Extras');
     const summary = document.querySelector('.ribbons-section > summary');
     summary.click();
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -414,9 +438,9 @@ try {
     dialog.querySelector('button[type="submit"]').click();
     await closed;
     const editsPersisted = cool.value === '2' && effort.checked === expectedEffort && cool.closest('.ribbons-section');
-    document.getElementById('builderTabEncounter').click();
+    chooseStep('Encounter');
     document.getElementById('builderPreviousStep').click();
-    return { singlePage, ranksAcross, eventColumns, editsPersisted: Boolean(editsPersisted) };
+    return { showsExtras, singlePage, ranksAcross, eventColumns, editsPersisted: Boolean(editsPersisted) };
   })()`);
   if (!Object.values(phoneRibbons).every(Boolean)) {
     throw new Error(`Unexpected phone ribbons layout or behavior: ${JSON.stringify(phoneRibbons)}`);
@@ -912,7 +936,7 @@ try {
       const hexDisplay = document.querySelector('#builderPhoneHexDisplay');
       const hexVisible = hexDisplay.textContent.length > 100 && inViewport(hexDisplay.firstElementChild) &&
         !visible('#base64CodeDisplay') && !visible('#switchBoxConverter');
-      const tabNavigationVisible = visible('#builderTabCodes') && document.querySelector('#builderNextStep').hidden;
+      const stepNavigationVisible = (${phoneStepMatches})(6, 'Codes') && document.querySelector('#builderNextStep').hidden;
       const footer = document.querySelector('.builder-step-footer').getBoundingClientRect();
       const generate = document.querySelector('#generateBtn').getBoundingClientRect();
       const back = document.querySelector('#builderPreviousStep').getBoundingClientRect();
@@ -929,7 +953,7 @@ try {
         scrollHintHiddenAtBottom,
         scrollHintMatchesOverflow,
         hexVisible,
-        tabNavigationVisible,
+        stepNavigationVisible,
         footerControlsAligned: visible('#builderCodeFooterActions #pkhexVerificationStatus') &&
           generate.right <= footer.right && status.bottom <= generate.top && Math.abs(back.top - generate.top) < 1 &&
           back.right <= generate.left && Math.round(generate.height) >= 44,
@@ -938,7 +962,7 @@ try {
     })()`);
     if (layout.boxRows < 12 || (height >= 700 && !layout.allBoxRowsInView) || !layout.noHorizontalOverflow ||
         !layout.controlsVisible || !layout.exportReachable || !layout.converterReachable || !layout.scrollHintHiddenAtBottom ||
-        !layout.scrollHintMatchesOverflow || !layout.hexVisible || !layout.tabNavigationVisible ||
+        !layout.scrollHintMatchesOverflow || !layout.hexVisible || !layout.stepNavigationVisible ||
         !layout.footerControlsAligned || layout.paginated) {
       throw new Error(`Unexpected mobile Codes layout at ${width} × ${height}: ${JSON.stringify(layout)}`);
     }
@@ -947,18 +971,19 @@ try {
 
   await client.send('Emulation.setDeviceMetricsOverride', { ...phoneMetrics, width: 320, height: 600 });
   const phoneStepNavigation = await evaluate(client, `(() => {
-    const codes = document.querySelector('#builderTabCodes');
-    document.querySelector('#builderTabPid').click();
+    const chooseStep = ${choosePhoneStep};
+    const stepMatches = ${phoneStepMatches};
+    chooseStep('PID & Stats');
     const pidPanel = document.querySelector('#builderPidPanel');
     const viewport = pidPanel.parentElement;
-    const fullStatsPanel = !pidPanel.hidden && viewport.scrollHeight > viewport.clientHeight &&
+    const fullStatsPanel = stepMatches(3, 'PID & Stats') && !pidPanel.hidden && viewport.scrollHeight > viewport.clientHeight &&
       document.querySelector('#statGraph').offsetHeight > 0 && !pidPanel.querySelector('[data-phone-offscreen]');
     document.querySelector('#builderNextStep').click();
-    const advancedToMoves = !document.querySelector('#builderMovesPanel').hidden;
-    codes.click();
-    return fullStatsPanel && advancedToMoves && viewport.scrollTop === 0;
+    const advancedToMoves = stepMatches(4, 'Moves') && !document.querySelector('#builderMovesPanel').hidden;
+    chooseStep('Codes');
+    return fullStatsPanel && advancedToMoves && stepMatches(6, 'Codes') && viewport.scrollTop === 0;
   })()`);
-  if (!phoneStepNavigation) throw new Error('Phone editor tabs must scroll and Continue must advance to the next tab.');
+  if (!phoneStepNavigation) throw new Error('Phone steps must scroll, and the picker and Continue must switch steps.');
 
   await client.send('Emulation.setDeviceMetricsOverride', desktopMetrics);
   await waitFor(client, "document.body.classList.contains('builder-desktop')");
@@ -1012,36 +1037,37 @@ try {
   await waitFor(client, "document.body.classList.contains('builder-mobile')");
   await evaluate(client, `(() => {
     const get = id => document.getElementById(id);
+    const chooseStep = ${choosePhoneStep};
     const editField = (id, value) => {
       const field = get(id);
       field.value = value;
       field.dispatchEvent(new Event('input', { bubbles: true }));
     };
     const edits = [
-      ['builderTabEncounter', () => {
+      ['Encounter', () => {
         const location = get('metLocation');
         if (!location.selectById(location.value === '88' ? 89 : 88)) throw new Error('Could not select a met location');
       }],
-      ['builderTabPid', () => editField('evHp', '4')],
-      ['builderTabMoves', () => {
+      ['PID & Stats', () => editField('evHp', '4')],
+      ['Moves', () => {
         const item = get('item');
         if (!item.selectById(item.value === '1' ? 2 : 1)) throw new Error('Could not select a held item');
       }],
-      ['builderTabExtras', () => {
+      ['Extras', () => {
         document.querySelector('.contest-stats-section summary').click();
         if (!get('builderPhoneDetailsContent').contains(get('contestCool'))) throw new Error('Contest stats sheet did not open');
         editField('contestCool', '4');
         get('builderPhoneDetails').close();
       }],
     ];
-    for (const [tab, edit] of edits) {
-      get('builderTabCodes').click();
+    for (const [step, edit] of edits) {
+      chooseStep('Codes');
       get('generateBtn').click();
-      if (!get('base64Output').value) throw new Error('Expected generated code before editing ' + tab);
-      get(tab).click();
+      if (!get('base64Output').value) throw new Error('Expected generated code before editing ' + step);
+      chooseStep(step);
       edit();
       if (get('base64Output').value || get('hexOutput').value || !get('pkhexVerificationStatus').hidden) {
-        throw new Error('Editing ' + tab + ' left a previous generation visible');
+        throw new Error('Editing ' + step + ' left a previous generation visible');
       }
     }
   })()`);
