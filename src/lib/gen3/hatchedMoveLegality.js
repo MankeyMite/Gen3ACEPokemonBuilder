@@ -1,9 +1,7 @@
 import { getGenderThreshold } from '../../data/genderThresholds.gen3.js';
-import { SHEDINJA_SPECIES_ID } from './shedinjaMoveLegality.js';
 
 export function shouldCapHatchedLevelUpMoves(speciesId, encounterMode) {
-  const id = Number(speciesId) || 0;
-  return encounterMode === 'hatched' && (id === SHEDINJA_SPECIES_ID || getGenderThreshold(id) === -1);
+  return encounterMode === 'hatched' && getGenderThreshold(Number(speciesId) || 0) === -1;
 }
 
 export function isLevelUpMoveAllowedForEncounter({ speciesId, encounterMode, pokemonLevel, learnLevel }) {

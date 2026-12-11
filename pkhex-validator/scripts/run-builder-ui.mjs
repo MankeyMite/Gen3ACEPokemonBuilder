@@ -693,6 +693,27 @@ try {
     checkMove(1, 8, true);   // Ice Punch taught before evolving Poliwhirl
   })()`);
 
+  await evaluate(client, `(() => {
+    const get = id => document.getElementById(id);
+    const isGenderless = control => control.disabled &&
+      control.options.length === 1 && control.value === 'genderless';
+    for (const speciesId of [303, 318, 319, 348, 349]) {
+      if (!get('species').selectById(speciesId)) throw new Error('Could not select species ' + speciesId);
+      const origin = get('pokemonOrigin');
+      origin.value = 'wild';
+      origin.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!isGenderless(get('gender'))) throw new Error('Incorrect builder gender for species ' + speciesId);
+      get('pidFinderBtn').click();
+      if (!get('pidFinderOverlay').classList.contains('open') || !isGenderless(get('pfGender'))) {
+        throw new Error('Incorrect PID finder gender for species ' + speciesId);
+      }
+      get('pidFinderClose').click();
+    }
+    if (!get('species').selectById(301) || get('gender').disabled || get('gender').options.length !== 2) {
+      throw new Error('Nincada should have both gender options');
+    }
+  })()`);
+
   const legalHex = JSON.stringify(fixtures.knownLegal.hex);
   const wildEvolutionOrigins = [];
   for (const testCase of [

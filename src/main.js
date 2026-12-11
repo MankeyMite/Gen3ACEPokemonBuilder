@@ -34,7 +34,7 @@ import {
   MYSTERY_GIFT_POKEMON_SUPPLEMENTAL,
 } from './data/mysteryGiftsSupplemental.gen3.js';
 import { getNationalDexNumber, getSpritePath, getUnownFormIndex, getUnownFormChar, getUnownFormSuffix, getUnownSpritePath, getOnlineSpriteUrl, getOnlineUnownSpriteUrl, UNOWN_FORMS, TANOBY_FORMS_BY_LOCATION, getTanobyFormsForLocation, getTanobyLocationsForForm } from './data/nationalDex.gen3.js';
-import { GENDER_THRESHOLDS, getGenderThreshold } from './data/genderThresholds.gen3.js';
+import { getGenderThreshold } from './data/genderThresholds.gen3.js';
 import { isPristineImportedRoundTripState, tryBuildPristineImportedOutputs, shouldMarkImportedDirtyFromEvent, resolvePokerusStateForBuild } from './lib/gen3/importIsolation.js';
 import { editImportedPokemonBytes, getImportedCanonicalBytes } from './lib/gen3/importedPokemonEditor.js';
 import { IMPORTED_POKEMON_FIELDS, readImportedPokemonFields, resetImportedControl, setImportedControlValue } from './domain/importedPokemonFields.js';
@@ -9914,6 +9914,9 @@ function boot(){
         writeEncounterModeField(id, fields[id]);
       }
     }
+    if (getGenderThreshold($('#species')?.value) === -1) {
+      writeEncounterModeField('gender', 'genderless');
+    }
     syncMarkingSymbols();
     restoreNicknameState(state.nicknameState);
 
@@ -11822,8 +11825,7 @@ function updateGenderFromPID() {
   const genderSelect = $('#gender');
   if (genderSelect) {
     if (threshold === -1) {
-      // Genderless - keep current selection or default to male
-      return;
+      genderSelect.value = 'genderless';
     } else if (threshold === 0) {
       genderSelect.value = 'male'; // Always male
     } else if (threshold === 255) {

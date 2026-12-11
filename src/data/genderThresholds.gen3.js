@@ -109,6 +109,12 @@ const GENDERLESS = _resolve({
   Ditto: -1,
   Porygon: -1, Porygon2: -1,
   Unown: -1,
+  Shedinja: -1,
+  Lunatone: -1, Solrock: -1,
+  Baltoy: -1, Claydol: -1,
+  Shedinja: -1,
+  Lunatone: -1, Solrock: -1,
+  Baltoy: -1, Claydol: -1,
   // Legendary birds
   Articuno: -1, Zapdos: -1, Moltres: -1,
   // Mewtwo & Mew

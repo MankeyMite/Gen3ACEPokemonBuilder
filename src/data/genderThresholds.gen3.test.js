@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { getGenderThreshold } from './genderThresholds.gen3.js';
+import { SPECIES as GEN3_SPECIES } from './species.gen3.js';
 
 const SPECIES = {
   Kangaskhan: 115,
@@ -49,6 +50,20 @@ assert.equal(
   isFemalePidLowByte(0x000000A0, SPECIES.Marill),
   false,
   'the same PID can change displayed gender after Azurill evolves'
+);
+
+// Species with gender ratio 255 in the Gen III game data, in National Dex order.
+const genderlessNames = [
+  'Magnemite', 'Magneton', 'Voltorb', 'Electrode', 'Staryu', 'Starmie', 'Ditto', 'Porygon',
+  'Articuno', 'Zapdos', 'Moltres', 'Mewtwo', 'Mew', 'Unown', 'Porygon2',
+  'Raikou', 'Entei', 'Suicune', 'Lugia', 'Ho-Oh', 'Celebi',
+  'Shedinja', 'Lunatone', 'Solrock', 'Baltoy', 'Claydol', 'Beldum', 'Metang', 'Metagross',
+  'Regirock', 'Regice', 'Registeel', 'Kyogre', 'Groudon', 'Rayquaza', 'Jirachi', 'Deoxys',
+];
+assert.deepEqual(
+  GEN3_SPECIES.filter(([id]) => getGenderThreshold(id) === -1).map(([, name]) => name).sort(),
+  genderlessNames.sort(),
+  'the genderless species must match the Gen III game data',
 );
 
 console.log('All Gen 3 gender threshold tests passed.');
