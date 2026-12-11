@@ -640,6 +640,59 @@ try {
     throw new Error(`Unexpected legal-mode move discovery hints: ${JSON.stringify(moveDiscoveryHints)}`);
   }
 
+  await evaluate(client, `(() => {
+    const get = id => document.getElementById(id);
+    const change = (id, value) => {
+      get(id).value = String(value);
+      get(id).dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const selectSpecies = id => {
+      if (!get('species').selectById(id)) throw new Error('Could not select species ' + id);
+    };
+    const checkMove = (slot, move, allowed) => {
+      if (get('move' + slot).selectById(move) !== allowed) {
+        throw new Error('Unexpected availability for move ' + move + ' in slot ' + slot);
+      }
+    };
+    const clearMoves = () => {
+      for (const slot of [1, 2, 3, 4]) change('move' + slot, '');
+    };
+
+    selectSpecies(303);
+    change('pokemonOrigin', 'wild');
+    change('level', 20);
+    clearMoves();
+    checkMove(1, 103, true);  // Screech
+    checkMove(2, 210, true);  // Fury Cutter, also available by tutor
+    checkMove(3, 14, false);  // Swords Dance
+    change('level', 25);
+    clearMoves();
+    checkMove(1, 14, true);   // Swords Dance
+    checkMove(2, 206, true);  // False Swipe at the same level
+    change('level', 45);
+    checkMove(3, 103, false); // Screech requires evolution at level 20
+    checkMove(3, 232, false); // Metal Claw requires a wild Nincada to reach level 38
+    clearMoves();
+    checkMove(1, 163, true);  // Slash
+    clearMoves();
+    checkMove(1, 97, true);   // Agility
+    checkMove(2, 232, true);  // Metal Claw at the same level
+    clearMoves();
+    checkMove(1, 226, true);  // Baton Pass
+    checkMove(2, 129, false); // Swift is a Ninjask tutor move
+
+    change('pokemonOrigin', 'hatched');
+    change('level', 25);
+    clearMoves();
+    checkMove(1, 14, true);   // Swords Dance
+    checkMove(2, 232, true);  // A hatched Nincada can inherit Metal Claw
+    checkMove(3, 226, false); // Baton Pass still requires evolution at level 45
+    checkMove(3, 109, false); // Shedinja learns Confuse Ray at level 31
+    selectSpecies(186);      // Politoed
+    clearMoves();
+    checkMove(1, 8, true);   // Ice Punch taught before evolving Poliwhirl
+  })()`);
+
   const legalHex = JSON.stringify(fixtures.knownLegal.hex);
   const wildEvolutionOrigins = [];
   for (const testCase of [

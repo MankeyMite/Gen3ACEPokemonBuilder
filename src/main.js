@@ -44,6 +44,7 @@ import { getAllowedLevelUpMoveIdsForEncounter, shouldCapHatchedLevelUpMoves } fr
 import { getDirectWildMoveOverride } from './lib/gen3/wildMoveLegality.js';
 import { getDefaultLevelUpMoveIds } from './lib/gen3/defaultLevelUpMoves.js';
 import { getDirectLevelUpLearnsetForOriginGame, getLevelUpLearnsetForOriginGame } from './lib/gen3/levelUpLearnsets.js';
+import { SHEDINJA_SPECIES_ID, canCombineShedinjaMoves, getShedinjaEvolutionMoveRanges } from './lib/gen3/shedinjaMoveLegality.js';
 import { adjustShinySidForRSTrainerId, findNearestValidRSTrainerSid, isValidRSTrainerId } from './lib/gen3/rsTrainerId.js';
 import { matchesStaticPidIv } from './lib/gen3/staticPid.js';
 import { canRandomizeTrainerIds, generateTrainerId } from './lib/gen3/trainerIdRandomizer.js';
@@ -140,7 +141,6 @@ const ZUBAT_SPECIES_ID = 41;
 const EMERALD_ALTERING_CAVE_LOCATION_ID = 210;
 const DEOXYS_SPECIES_ID = 410;
 const CELEBI_SPECIES_ID = 251;
-const SHEDINJA_SPECIES_ID = 303;
 const MILOTIC_SPECIES_ID = 329;
 const MILOTIC_MIN_BEAUTY = 170;
 const DEFAULT_TID = '12345';
@@ -3504,7 +3504,7 @@ function resetOriginGameOptions() {
  * legally learn, taking the current encounter mode and level into account.
  *
  * Mode rules:
- *   hatched     — level-up (any level for normal breeding, capped by level for genderless Ditto-only species) + egg + TM/HM + tutor
+ *   hatched     — level-up (capped for Ditto-only species and Shedinja's own moves) + egg + TM/HM + tutor
  *   wild /
  *   legendaries — level-up (≤ pokémon level) + TM/HM + tutor  (NO egg moves)
  *   mystery     — level-up (≤ pokémon level) + TM/HM + tutor  (NO egg moves)
@@ -3513,9 +3513,10 @@ function resetOriginGameOptions() {
  * new filtered list (used for mystery-gift preset moves & imports).
  */
 let currentLegalMoveIds = new Set();
+let currentShedinjaEvolutionMoveRanges = new Map();
 
 function shouldValidateCurrentMoveLegality() {
-  if (manualOverrideActive || currentEncounterMode === 'imported') return false;
+  if (currentEncounterMode === 'hatched' && currentShedinjaEvolutionMoveRanges.size) return true;
   if (!['wild', 'static', 'roamer'].includes(currentEncounterMode)) return false;
   const speciesId = Number($('#species')?.value || 0);
   const fixedStaticMoves = currentEncounterMode === 'static'
@@ -3525,11 +3526,18 @@ function shouldValidateCurrentMoveLegality() {
 }
 
 function getInvalidMoveSlotIndexes() {
-  if (!shouldValidateCurrentMoveLegality()) return [];
+  if (manualOverrideActive || currentEncounterMode === 'imported') return [];
+  const checkIndividualMoves = shouldValidateCurrentMoveLegality();
+  const ranges = currentShedinjaEvolutionMoveRanges;
+  if (!checkIndividualMoves && !ranges.size) return [];
+  const moveIds = [1, 2, 3, 4].map(slot => Number($(`#move${slot}`)?.value || 0));
+  const incompatibleEvolutionMoves = !canCombineShedinjaMoves(moveIds, ranges);
   const invalid = [];
-  for (let index = 0; index < 4; index += 1) {
-    const moveId = Number($(`#move${index + 1}`)?.value || 0);
-    if (moveId > 0 && !currentLegalMoveIds.has(moveId)) invalid.push(index);
+  for (const [index, moveId] of moveIds.entries()) {
+    if ((checkIndividualMoves && moveId > 0 && !currentLegalMoveIds.has(moveId)) ||
+        (incompatibleEvolutionMoves && ranges.has(moveId))) {
+      invalid.push(index);
+    }
   }
   return invalid;
 }
@@ -3575,8 +3583,9 @@ function updateMoveLegalityUi() {
 }
 
 function updateMovesForSpecies(speciesId, { preserveValue = false } = {}) {
+  const mode = currentEncounterMode;
   const clearOutOfLevelHatchedMoves = !manualOverrideActive &&
-    shouldCapHatchedLevelUpMoves(speciesId, currentEncounterMode);
+    shouldCapHatchedLevelUpMoves(speciesId, mode);
   let effectivePreserveValue = (preserveValue || currentEncounterMode === 'imported') &&
     !clearOutOfLevelHatchedMoves;
   const data = LEARNSETS[speciesId];
@@ -3585,9 +3594,20 @@ function updateMovesForSpecies(speciesId, { preserveValue = false } = {}) {
   const inheritedLevelUpMoves = getLevelUpLearnsetForOriginGame(speciesId, originGame);
   const directLevelUpMoves = getDirectLevelUpLearnsetForOriginGame(speciesId, originGame);
   const sourceSpeciesId = getCurrentOriginSourceSpeciesId(speciesId);
-  const directEncounter = ['wild', 'static', 'roamer'].includes(currentEncounterMode) &&
+  const lineage = getSpeciesLineage(speciesId);
+  const learningStages = mode === 'hatched' || mode === 'imported'
+    ? lineage
+    : lineage.slice(0, Math.max(0, lineage.indexOf(sourceSpeciesId)) + 1);
+  const isShedinja = Number(speciesId) === SHEDINJA_SPECIES_ID;
+  const directEncounter = ['wild', 'static', 'roamer'].includes(mode) &&
     sourceSpeciesId === Number(speciesId);
-  const levelUpMoves = directEncounter ? directLevelUpMoves : inheritedLevelUpMoves;
+  const levelUpMoves = isShedinja || directEncounter ? directLevelUpMoves : inheritedLevelUpMoves;
+  const hatched = mode === 'hatched' || (mode === 'imported' && Number($('#metLevel')?.value) === 0);
+  const evolutionRanges = !manualOverrideActive && isShedinja && learningStages.length > 1
+    ? getShedinjaEvolutionMoveRanges(originGame, hatched)
+    : new Map();
+  currentShedinjaEvolutionMoveRanges = evolutionRanges;
+  const evolutionLevelUpMoves = Array.from(evolutionRanges, ([moveId, [minLevel]]) => [moveId, minLevel]);
   let baseMoves;
 
   if (manualOverrideActive) {
@@ -3596,16 +3616,13 @@ function updateMovesForSpecies(speciesId, { preserveValue = false } = {}) {
     // without making unrelated moves selectable.
     baseMoves = MOVES;
   } else if (data) {
-    const mode = currentEncounterMode;
-
     // Collect move IDs that are legal for the current mode + level
     const idSet = new Set();
 
     // Determine the correct level-up moves based on origin game.
     // Ruby/Sapphire, Emerald, FireRed, and LeafGreen may use different
     // level-up learnsets (most notably each game's Deoxys form).
-    // Level-up moves. Normal hatched breeding can inherit late level-up moves
-    // from both parents; genderless Ditto-only species are capped by level.
+    // Normal hatched breeding can inherit late level-up moves from both parents.
     if (levelUpMoves) {
       for (const mid of getAllowedLevelUpMoveIdsForEncounter(levelUpMoves, {
         speciesId,
@@ -3613,11 +3630,15 @@ function updateMovesForSpecies(speciesId, { preserveValue = false } = {}) {
         pokemonLevel: level,
       })) idSet.add(mid);
     }
-    // TM/HM and tutor moves have no level restriction. Pokémon XD tutor moves
-    // are legal for compatible GBA Pokémon too: they can be traded to XD,
-    // taught the move, and traded back. `data.x` records provenance only.
-    if (data.t) for (const mid of data.t) idSet.add(mid);
-    if (data.u) for (const mid of data.u) idSet.add(mid);
+    for (const [moveId, minLevel] of evolutionLevelUpMoves) {
+      if (minLevel <= level) idSet.add(moveId);
+    }
+    // TM/HM and tutor moves can be taught at any stage from the encounter
+    // species onward, including by trading to Pokémon XD for its tutors.
+    for (const stageId of learningStages) {
+      for (const mid of LEARNSETS[stageId]?.t || []) idSet.add(mid);
+      for (const mid of LEARNSETS[stageId]?.u || []) idSet.add(mid);
+    }
     // Egg moves — only in hatched mode
     // Include egg moves from this species and all pre-evolutions in the chain
     if (mode === 'hatched') {
@@ -3669,7 +3690,7 @@ function updateMovesForSpecies(speciesId, { preserveValue = false } = {}) {
       learnsets: LEARNSETS,
       preEvolutions: PRE_EVOLUTIONS,
       speciesId,
-      levelUpMoves,
+      levelUpMoves: [...levelUpMoves, ...evolutionLevelUpMoves],
       legalMoveIds: currentLegalMoveIds,
       encounterMode: currentEncounterMode,
       pokemonLevel: level,
@@ -3715,10 +3736,14 @@ function updateMovesForSpecies(speciesId, { preserveValue = false } = {}) {
     const othersSelected = new Set(
       selected.filter((id, j) => j !== i && id && id !== '0' && id !== '')
     );
+    const otherEvolutionMoveIds = Array.from(othersSelected, Number).filter(id => evolutionRanges.has(id));
     const filtered = othersSelected.size > 0
       ? baseMoves.filter(row => {
         const [, id] = toNameId(row);
-        return id === 0 || !othersSelected.has(String(id));
+        if (id === 0) return true;
+        if (othersSelected.has(String(id))) return false;
+        return !evolutionRanges.has(id) ||
+          canCombineShedinjaMoves([id, ...otherEvolutionMoveIds], evolutionRanges);
       })
       : baseMoves;
     ac.updateList(filtered, { preserveValue: effectivePreserveValue });
