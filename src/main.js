@@ -675,6 +675,7 @@ function randomizeHatchedIvs() {
             $('#ivSpe').value = String(first.ivs[3]||0);
             $('#ivSpAtk').value = String(first.ivs[4]||0);
             $('#ivSpDef').value = String(first.ivs[5]||0);
+            updateHiddenPower();
           }
           // Try to refresh full events metadata in background
           try { loadMysteryGifts(); } catch (e) {}
@@ -990,6 +991,7 @@ function randomizeHatchedIvs() {
         $('#ivSpe').value = String(evt.fixedIVs.spe);
         $('#ivSpAtk').value = String(evt.fixedIVs.spa);
         $('#ivSpDef').value = String(evt.fixedIVs.spd);
+        updateHiddenPower();
       }
 
       // WISHMKR_BEST: this version of the event does not allow shinies.
@@ -2383,6 +2385,23 @@ function applyWishmkrOriginGameConstraints() {
   return true;
 }
 
+// PKHeX EggHatchLocation3, restricted to the selected game's hatch locations.
+// Exclude unused map sections and the Emerald island unavailable in this language.
+function getBoxEventHatchLocations(gameId, languageId) {
+  const japanese = languageId === 1;
+  return LOCATIONS.filter(([id, name]) => {
+    if (/^\d{3}:/.test(name)) return false; // Colosseum/XD reuse the handheld IDs.
+    if (gameId === 4 || gameId === 5) {
+      return (id >= 87 && id <= 154) || (id >= 159 && id <= 170) || (id >= 174 && id <= 196);
+    }
+    if (gameId === 3 && id >= 196 && id <= 212) {
+      return id !== (japanese ? 200 : 201); // Birth Island / Faraway Island
+    }
+    return (gameId === 1 || gameId === 2 || gameId === 3) &&
+      id >= 0 && id <= 87 && ![64, 71, 75, 77, 84].includes(id);
+  }).map(([id, name]) => [id, gameId === 3 && id === 196 ? 'Special Area' : name]);
+}
+
 function applyBoxEventMysteryLocationConstraints(options = {}) {
   if (!isBoxEventMysteryEventSelected()) return false;
 
@@ -2416,29 +2435,12 @@ function applyBoxEventMysteryLocationConstraints(options = {}) {
     }
   }
 
-  if (!manualOverrideActive && !isEgg) {
-    const supportsRoute117 = getLocationsForGame(originGameId)
-      .some(([id]) => Number(id) === BOX_EVENT_DEFAULT_MET_LOCATION_ID);
-    if (!supportsRoute117) {
-      const preferredGames = [Number(evt?.defaultOriginGame) || 0, 2, 3, 1];
-      const fallbackGameId = preferredGames.find((gameId) => {
-        if (!gameId) return false;
-        return getLocationsForGame(gameId)
-          .some(([id]) => Number(id) === BOX_EVENT_DEFAULT_MET_LOCATION_ID);
-      });
-      if (fallbackGameId) {
-        originGameId = Number(fallbackGameId);
-        if (originGameSelect) {
-          originGameSelect.value = String(originGameId);
-        }
-      }
-    }
-  }
-
   const metLocationEl = $('#metLocation');
   if (!metLocationEl) return true;
 
-  const locations = getLocationsForGame(originGameId);
+  const locations = isEgg || manualOverrideActive
+    ? getLocationsForGame(originGameId)
+    : getBoxEventHatchLocations(originGameId, Number($('#language')?.value));
   if (metLocationWrapper && metLocationWrapper.updateList) {
     metLocationWrapper.updateList(locations);
   }
@@ -2451,15 +2453,8 @@ function applyBoxEventMysteryLocationConstraints(options = {}) {
     return true;
   }
 
-  const defaultMetLocationId = getBoxEventDefaultMetLocationIdForGame(originGameId);
-  if (defaultMetLocationId !== null) {
-    metLocationEl.value = String(defaultMetLocationId);
-    return true;
-  }
-
-  const fallback = locations.find(([id]) => !HATCHED_DISABLED_MET_LOCATION_IDS.has(Number(id))) || locations[0];
-  if (fallback) {
-    metLocationEl.value = String(fallback[0]);
+  if (!preserveCurrentNonEgg || !locations.some(([id]) => String(id) === metLocationEl.value)) {
+    metLocationEl.value = String(getBoxEventDefaultMetLocationIdForGame(originGameId));
   }
   return true;
 }
@@ -3194,6 +3189,7 @@ function isMetLocationAllowedForEncounterState(locationId, options = {}) {
   const originGame = Number(options.originGame ?? 0);
   return originGame === 3 && (
     encounterMode === 'hatched' ||
+    (encounterMode === 'mystery' && isBoxEventMysteryEventSelected() && !$('#isEgg')?.checked) ||
     (encounterMode === 'wild' && getSpeciesLineage(speciesId).includes(ZUBAT_SPECIES_ID))
   );
 }
@@ -5499,20 +5495,19 @@ function boot(){
         }
 
         const isEgg = Boolean($('#isEgg')?.checked);
-        const metLocationId = Number($('#metLocation')?.value) || 0;
-        const expectedLocationId = isEgg
-          ? getFatefulLocationIdForGame(Number($('#originGame')?.value) || 0)
-          : getBoxEventDefaultMetLocationIdForGame(Number($('#originGame')?.value) || 0);
-        if (expectedLocationId !== null && metLocationId !== expectedLocationId) {
-          const expectedName = String((LOCATIONS.find(([id]) => Number(id) === expectedLocationId)?.[1]) || expectedLocationId);
-          errors.push(`BOX Event must use ${expectedName} as met location`);
-        }
-
+        const gameId = Number($('#originGame')?.value);
+        const location = $('#metLocation')?.value;
         if (isEgg) {
+          if (location !== String(getFatefulLocationIdForGame(gameId))) {
+            errors.push('Unhatched Pokémon Box eggs must use the Fateful Encounter met location');
+          }
           const otName = String($('#otName')?.value || '').trim().toUpperCase();
           if (otName !== 'AZUZA') {
             errors.push('BOX Event eggs must have OT name AZUZA');
           }
+        } else if (!getBoxEventHatchLocations(gameId, Number($('#language')?.value))
+          .some(([id]) => String(id) === location)) {
+          errors.push('Choose a valid Pokémon Box hatch location for the selected game and language');
         }
       } else if (event) {
         const originGame = Number($('#originGame')?.value || 0);
@@ -5611,7 +5606,7 @@ function boot(){
     try { updateRSTidSidWarning(); } catch (e) {}
     const result = checkLegality();
     // If a mystery preset is active and the user modified fields since the
-    // preset was applied (except nickname), present 'unknown' (grey) status
+    // preset was applied, present 'unknown' (grey) status
     // to indicate the preset may no longer match exactly.
     try {
       if (currentEncounterMode === 'mystery' && mysteryPresetAppliedFor && mysteryUserModifiedSincePreset) {
@@ -5876,6 +5871,10 @@ function boot(){
   $('#language').addEventListener('change', () => {
     const languageId = $('#language').value;
     syncLanguageTextLimits();
+    if (isBoxEventMysteryEventSelected()) {
+      applyBoxEventMysteryLocationConstraints();
+      updateLegalityStatus();
+    }
 
     if (currentEncounterMode === 'cxd_trade') {
       applyCXDTradeLocalizedNames(getSelectedCXDTrade());
@@ -6251,25 +6250,7 @@ function boot(){
   $('#originGame')?.addEventListener('change', syncSetupOriginGameSelector);
   syncSetupOriginGameSelector();
 
-  // Global listener to mark user modifications after a mystery preset is applied.
-  // Any user-driven `input` or `change` (except `#nickname`) will flip the
-  // `mysteryUserModifiedSincePreset` flag so the legality UI shows 'Legal?'.
-  document.addEventListener('input', (e) => {
-    if (suppressUserChangeMark) return;
-    if (currentEncounterMode !== 'mystery') return;
-    if (!mysteryPresetAppliedFor) return;
-    const tgt = e.target || {};
-    const id = tgt.id || '';
-    if (!id) return;
-    if (id === 'nickname') return; // nickname changes are allowed
-    // If selected species differs from the preset species, ignore
-    const curSpecies = Number($('#species')?.value) || 0;
-    if (curSpecies !== Number(mysteryPresetAppliedFor)) return;
-    mysteryUserModifiedSincePreset = true;
-    try { updateLegalityStatus(); } catch (e) {}
-  }, true);
-
-  document.addEventListener('change', (e) => {
+  function markMysteryPresetModified(e) {
     if (suppressUserChangeMark) return;
     if (currentEncounterMode !== 'mystery') return;
     if (!mysteryPresetAppliedFor) return;
@@ -6277,11 +6258,16 @@ function boot(){
     const id = tgt.id || '';
     if (!id) return;
     if (id === 'nickname') return;
+    // The hatcher chooses this location. Its legality is checked separately.
+    if (id === 'metLocation-input' && isBoxEventMysteryEventSelected() && !$('#isEgg')?.checked) return;
+    // If selected species differs from the preset species, ignore
     const curSpecies = Number($('#species')?.value) || 0;
     if (curSpecies !== Number(mysteryPresetAppliedFor)) return;
     mysteryUserModifiedSincePreset = true;
     try { updateLegalityStatus(); } catch (e) {}
-  }, true);
+  }
+  document.addEventListener('input', markMysteryPresetModified, true);
+  document.addEventListener('change', markMysteryPresetModified, true);
 
   // Add legality check listeners for fields that affect legality
   const levelInput = $('#level');
@@ -8600,6 +8586,8 @@ function boot(){
         const changed = clampCurrentLevelToMinimum();
         if (changed) computeAndSetExpFromLevel();
       } catch (e) {}
+      // Programmatic IV changes don't fire input events. Refresh both displays at the final level.
+      updateHiddenPower();
       try { updateLegalityStatus(); } catch (e) {}
       // Re-enable marking of user changes after programmatic updates
       suppressUserChangeMark = false;
@@ -8773,6 +8761,7 @@ function boot(){
       
       // Update experience to match the selected hatch-level default.
       computeAndSetExpFromLevel();
+      updateHiddenPower();
       }
     } else if (mode === 'wild') {
       // For wild mode, re-enable gender selection and apply encounter filters
@@ -9588,6 +9577,8 @@ function boot(){
       }
     }
 
+    updateHiddenPower();
+
     // Update gender and ability
     updateGenderFromPID();
     $('#ability').value = '0';
@@ -9670,6 +9661,7 @@ function boot(){
       $('#ivSpAtk').value = truncated ? '0' : preset.ivs.spa;
       $('#ivSpDef').value = truncated ? '0' : preset.ivs.spd;
       $('#ivSpe').value = truncated ? '0' : preset.ivs.spe;
+      updateHiddenPower();
     }
 
     // Apply PID from legendary preset (Method 1)
@@ -10155,6 +10147,7 @@ function boot(){
     applyEncounterModeState(modeState);
     restorePidFinderSnapshot(pidFinderState);
     try { _postImportUpdate?.(speciesId); } catch (error) {}
+    updateHiddenPower();
     try { updateTidSidLocking(); } catch (error) {}
     try { updateOtGenderLocking(); } catch (error) {}
     try { updatePidLocking(); } catch (error) {}
@@ -10419,6 +10412,7 @@ function boot(){
           if(document.querySelector('#ivSpAtk')) document.querySelector('#ivSpAtk').value = String(ivs.spa || ivs.spa === 0 ? ivs.spa : ivs.spa);
           if(document.querySelector('#ivSpDef')) document.querySelector('#ivSpDef').value = String(ivs.spd);
           if(document.querySelector('#ivSpe')) document.querySelector('#ivSpe').value = String(ivs.spe);
+          updateHiddenPower();
         }
       }
     });
@@ -10856,6 +10850,7 @@ function boot(){
               $('#ivSpAtk').value = encounter.fixedIVs.spa;
               $('#ivSpDef').value = encounter.fixedIVs.spd;
               $('#ivSpe').value = encounter.fixedIVs.spe;
+              updateHiddenPower();
             }
             updateGenderFromPID();
             $('#ability').value = '0';
@@ -10896,6 +10891,7 @@ function boot(){
                 $('#ivSpDef').value = preset.ivs.spd;
                 $('#ivSpe').value = preset.ivs.spe;
               }
+              updateHiddenPower();
             }
 
             // Update gender from PID

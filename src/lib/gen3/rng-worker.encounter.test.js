@@ -34,9 +34,14 @@ function replay(result, type, table, species, syncMode = 'none', unownForm = -1)
   if (type === 'r' && rand() % 2880 >= table[0][3] * 24) return false;
   let roll = rand() % 100;
   let slot = 0;
-  while (roll >= chances[type][slot]) roll -= chances[type][slot++];
+  if (type === 'swarm_grass_50') {
+    if (roll >= 50) return false;
+  } else {
+    while (roll >= chances[type][slot]) roll -= chances[type][slot++];
+  }
   if (table[slot][0] !== species) return false;
-  const level = table[slot][1] + rand() % (table[slot][2] - table[slot][1] + 1);
+  const level = type === 'swarm_grass_50' ? table[slot][1]
+    : table[slot][1] + rand() % (table[slot][2] - table[slot][1] + 1);
   if (!result.metLevels.includes(level)) return false;
   let nature;
   if (unownForm < 0) {
@@ -101,6 +106,8 @@ for (const gameId of [1, 2, 3, 4, 5]) {
     ['g', hoenn ? 2 : 88, 129],
     ['s', hoenn ? 2 : 88, ENCOUNTER_SLOTS[gameId][hoenn ? 2 : 88].s[0][0][0]],
     ...(hoenn ? [['w', 50, 373], ['w', 51, 373]] : []),
+    ...(hoenn ? [['swarm_grass_50', 32, 311]] : [['w', 167, 72]]),
+    ...(gameId === 3 ? [['l', 70, 355]] : []),
   ]) {
     const tables = ENCOUNTER_SLOTS[gameId][location][type];
     assert.ok(tables, `${gameId}/${location}/${type} has tables`);

@@ -28,6 +28,7 @@ const { shouldExcludeAlteringCaveTable } = require('./encounter-exclusions.js');
 const FEEBAS_SPECIES_ID = 328;
 const ROUTE_119_LOCATION_ID = 34;
 const HOENN_MAIN_GAME_IDS = [1, 2, 3]; // Sapphire, Ruby, Emerald
+const SWARM_GRASS_50_TYPE = 'swarm_grass_50';
 const SWARM_FISH_50_TYPE = 'swarm_fish_50';
 const KANTO_SAFARI_ZONE_LOCATION_ID = 136;
 
@@ -36,7 +37,6 @@ const emerald = JSON.parse(fs.readFileSync(path.join(DATA, 'wild_encounters emer
 const rs      = JSON.parse(fs.readFileSync(path.join(DATA, 'wild_encounters RS.json'), 'utf8'));
 const frlg    = JSON.parse(fs.readFileSync(path.join(DATA, 'wild_encounters FRLG.json'), 'utf8'));
 
-// ── Species name→ID map (reuse from build-wild-encounters) ───────────────────
 const speciesSrc = fs.readFileSync(path.join(DATA, 'species.gen3.js'), 'utf8');
 const nameToId = {};
 for (const m of speciesSrc.matchAll(/\[\s*(\d+)\s*,\s*"([^"]+)"\s*\]/g)) {
@@ -57,11 +57,9 @@ function speciesConstToId(s) {
   for (const [k, v] of Object.entries(nameToId)) {
     if (k.replace(/[\s\-'♀♂.]/g, '') === stripped) return v;
   }
-  console.warn(`  ⚠ Could not resolve species: ${s}`);
-  return null;
+  throw new Error(`Could not resolve species: ${s}`);
 }
 
-// ── MAP → Location ID (copied from build-wild-encounters.js) ─────────────────
 const MAP_TO_LOC = {
   MAP_LITTLEROOT_TOWN:0,MAP_OLDALE_TOWN:1,MAP_DEWFORD_TOWN:2,MAP_LAVARIDGE_TOWN:3,
   MAP_FALLARBOR_TOWN:4,MAP_VERDANTURF_TOWN:5,MAP_PACIFIDLOG_TOWN:6,MAP_PETALBURG_CITY:7,
@@ -97,7 +95,6 @@ const MAP_TO_LOC = {
   MAP_SEAFLOOR_CAVERN_ENTRANCE:68,MAP_SEAFLOOR_CAVERN_ROOM1:68,MAP_SEAFLOOR_CAVERN_ROOM2:68,
   MAP_SEAFLOOR_CAVERN_ROOM3:68,MAP_SEAFLOOR_CAVERN_ROOM4:68,MAP_SEAFLOOR_CAVERN_ROOM5:68,
   MAP_SEAFLOOR_CAVERN_ROOM6:68,MAP_SEAFLOOR_CAVERN_ROOM7:68,MAP_SEAFLOOR_CAVERN_ROOM8:68,
-  MAP_VICTORY_ROAD_1F:70,MAP_VICTORY_ROAD_2F:70,MAP_VICTORY_ROAD_3F:70,
   MAP_CAVE_OF_ORIGIN_1F:72,MAP_CAVE_OF_ORIGIN_B1F:72,MAP_CAVE_OF_ORIGIN_B2F:72,
   MAP_CAVE_OF_ORIGIN_B3F:72,MAP_CAVE_OF_ORIGIN_ENTRANCE:72,
   MAP_CAVE_OF_ORIGIN_UNUSED_RUBY_SAPPHIRE_MAP1:72,
@@ -122,7 +119,6 @@ const MAP_TO_LOC = {
   MAP_ROUTE24:124,MAP_ROUTE25:125,
   MAP_VIRIDIAN_FOREST:126,MAP_MT_MOON_1F:127,MAP_MT_MOON_B1F:127,MAP_MT_MOON_B2F:127,
   MAP_SSANNE_EXTERIOR:128,MAP_DIGLETTS_CAVE_B1F:131,
-  MAP_VICTORY_ROAD_B1F:132,MAP_VICTORY_ROAD_B2F:132,
   MAP_POKEMON_MANSION_1F:135,MAP_POKEMON_MANSION_2F:135,MAP_POKEMON_MANSION_3F:135,
   MAP_POKEMON_MANSION_B1F:135,
   MAP_ROCK_TUNNEL_1F:138,MAP_ROCK_TUNNEL_B1F:138,
@@ -158,7 +154,7 @@ const MAP_TO_LOC = {
   MAP_SEVEN_ISLAND_TANOBY_RUINS_SCUFIB_CHAMBER:192,
   MAP_SEVEN_ISLAND_TANOBY_RUINS_RIXY_CHAMBER:193,
   MAP_SEVEN_ISLAND_TANOBY_RUINS_VIAPOIS_CHAMBER:194,
-  MAP_SEVEN_ISLAND_TRAINER_TOWER:179,
+  MAP_SEVEN_ISLAND_TRAINER_TOWER:167, // Exterior water, not the tower interior (179).
   MAP_MT_EMBER_EXTERIOR:175,MAP_MT_EMBER_SUMMIT_PATH_1F:175,MAP_MT_EMBER_SUMMIT_PATH_2F:175,
   MAP_MT_EMBER_SUMMIT_PATH_3F:175,MAP_MT_EMBER_RUBY_PATH_1F:175,
   MAP_MT_EMBER_RUBY_PATH_B1F:175,MAP_MT_EMBER_RUBY_PATH_B2F:175,
@@ -180,6 +176,8 @@ const SAFARI_ZONE_MAPS = new Set([
 ]);
 
 function getLocationIdForMap(map, sourceFile) {
+  // Both regions use MAP_VICTORY_ROAD_1F. All floors share the region's met location.
+  if (map.startsWith('MAP_VICTORY_ROAD_')) return sourceFile === 'frlg' ? 132 : 70;
   if (sourceFile === 'frlg' && SAFARI_ZONE_MAPS.has(map)) {
     return KANTO_SAFARI_ZONE_LOCATION_ID;
   }
@@ -214,7 +212,7 @@ function ensureEntry(gameId, locId) {
   if (!result[gameId][locId]) result[gameId][locId] = {
     l: new Set(), w: new Set(), r: new Set(),
     o: new Set(), g: new Set(), s: new Set(),
-    [SWARM_FISH_50_TYPE]: new Set()
+    [SWARM_FISH_50_TYPE]: new Set(), [SWARM_GRASS_50_TYPE]: new Set()
   };
 }
 
@@ -224,7 +222,6 @@ function shouldSkipTable(sourceFile, locId, table) {
 
 function processFile(data, sourceFile) {
   const groups = data.wild_encounter_groups[0];
-  const fishingGroups = null;
   // Find fishing groups definition
   let fishGroups = null;
   for (const f of groups.fields) {
@@ -237,7 +234,7 @@ function processFile(data, sourceFile) {
   for (const entry of groups.encounters) {
     const map = entry.map;
     const locId = getLocationIdForMap(map, sourceFile);
-    if (locId === undefined) continue;
+    if (locId === undefined) throw new Error(`Missing met location for ${sourceFile}: ${map}`);
     const games = detectGame(entry.base_label, sourceFile);
 
     for (const gId of games) {
@@ -248,7 +245,7 @@ function processFile(data, sourceFile) {
       if (entry.land_mons && entry.land_mons.mons) {
         const table = entry.land_mons.mons.map(m => {
           const sp = speciesConstToId(m.species);
-          return [sp || 0, m.min_level, m.max_level];
+          return [sp, m.min_level, m.max_level];
         });
         if (!shouldSkipTable(sourceFile, locId, table)) e.l.add(JSON.stringify(table));
       }
@@ -257,7 +254,7 @@ function processFile(data, sourceFile) {
       if (entry.water_mons && entry.water_mons.mons) {
         const table = entry.water_mons.mons.map(m => {
           const sp = speciesConstToId(m.species);
-          return [sp || 0, m.min_level, m.max_level];
+          return [sp, m.min_level, m.max_level];
         });
         if (!shouldSkipTable(sourceFile, locId, table)) e.w.add(JSON.stringify(table));
       }
@@ -268,7 +265,7 @@ function processFile(data, sourceFile) {
           const sp = speciesConstToId(m.species);
           // Keep the activation rate attached to its sub-map's slots. Identical
           // species/level tables can have different encounter rates.
-          return [sp || 0, m.min_level, m.max_level, entry.rock_smash_mons.encounter_rate];
+          return [sp, m.min_level, m.max_level, entry.rock_smash_mons.encounter_rate];
         });
         if (!shouldSkipTable(sourceFile, locId, table)) e.r.add(JSON.stringify(table));
       }
@@ -280,7 +277,7 @@ function processFile(data, sourceFile) {
           if (i >= allMons.length) return [0, 0, 0];
           const m = allMons[i];
           const sp = speciesConstToId(m.species);
-          return [sp || 0, m.min_level, m.max_level];
+          return [sp, m.min_level, m.max_level];
         });
 
         if (fishGroups.old_rod) {
@@ -313,8 +310,24 @@ for (const gameId of HOENN_MAIN_GAME_IDS) {
   );
 }
 
-// ── Convert Sets to arrays & remove empty types ──────────────────────────────
-const TYPE_KEYS = ['l', 'w', 'r', 'o', 'g', 's', SWARM_FISH_50_TYPE];
+// TV outbreaks have fixed levels. Record mixing makes both sets available
+// across R/S/E. Each broadcast is a separate alternative (PKHeX SlotsSwarmRSE).
+const outbreaks = [
+  [102, 'SURSKIT', 3],  [102, 'SEEDOT', 3],
+  [114, 'SURSKIT', 15], [114, 'NUZLEAF', 15],
+  [116, 'SKITTY', 15],  [116, 'SKITTY', 8],
+  [117, 'SURSKIT', 15], [117, 'SEEDOT', 13],
+  [120, 'SURSKIT', 28], [120, 'SEEDOT', 25],
+];
+for (const gameId of HOENN_MAIN_GAME_IDS) {
+  for (const [route, name, level] of outbreaks) {
+    const location = MAP_TO_LOC['MAP_ROUTE' + route];
+    const species = speciesConstToId('SPECIES_' + name);
+    result[gameId][location][SWARM_GRASS_50_TYPE].add(JSON.stringify([[species, level, level]]));
+  }
+}
+
+const TYPE_KEYS = ['l', 'w', 'r', 'o', 'g', 's', SWARM_FISH_50_TYPE, SWARM_GRASS_50_TYPE];
 
 for (const gId of Object.keys(result)) {
   for (const locId of Object.keys(result[gId])) {
@@ -342,49 +355,53 @@ function compareLocationForStableOutput(a, b) {
   return a - b;
 }
 
-// ── Statistics ────────────────────────────────────────────────────────────────
-let locCount = 0, tableCount = 0;
-for (const gId of Object.keys(result)) {
-  for (const locId of Object.keys(result[gId])) {
-    locCount++;
-    for (const k of TYPE_KEYS) {
-      if (result[gId][locId][k]) tableCount += result[gId][locId][k].length;
+module.exports = { encounterSlots: result, compareLocationForStableOutput };
+
+if (require.main === module) {
+  // ── Statistics ────────────────────────────────────────────────────────────────
+  let locCount = 0, tableCount = 0;
+  for (const gId of Object.keys(result)) {
+    for (const locId of Object.keys(result[gId])) {
+      locCount++;
+      for (const k of TYPE_KEYS) {
+        if (result[gId][locId][k]) tableCount += result[gId][locId][k].length;
+      }
     }
   }
-}
-console.log(`✓ ${locCount} game-location combos, ${tableCount} slot tables`);
+  console.log(`✓ ${locCount} game-location combos, ${tableCount} slot tables`);
 
-// ── Generate output ───────────────────────────────────────────────────────────
-const lines = [
-  '// Auto-generated by scripts/build-encounter-slots.js — do not edit',
-  '// Maps gameId → locationId → { type: [slotTable, ...] }',
-  '// Types: l=land(12), w=water(5), r=rock_smash(5), o=old_rod(2), g=good_rod(3), s=super_rod(5), swarm_fish_50=Feebas 50%',
-  '// Each slotTable = [[speciesId, minLevel, maxLevel], ...]',
-  '// Rock Smash slots include a fourth value: the area encounter rate',
-  '// Multiple tables per type = different sub-maps at the same location',
-  '// Game IDs: 1=Sapphire, 2=Ruby, 3=Emerald, 4=FireRed, 5=LeafGreen',
-  'export const ENCOUNTER_SLOTS = {',
-];
+  // ── Generate output ───────────────────────────────────────────────────────────
+  const lines = [
+    '// Auto-generated by scripts/build-encounter-slots.js — do not edit',
+    '// Maps gameId → locationId → { type: [slotTable, ...] }',
+    '// Types: l=land(12), w=water(5), r=rock_smash(5), o=old_rod(2), g=good_rod(3), s=super_rod(5), swarm_fish_50=Feebas 50%, swarm_grass_50=TV outbreaks 50%',
+    '// Each slotTable = [[speciesId, minLevel, maxLevel], ...]',
+    '// Rock Smash slots include a fourth value: the area encounter rate',
+    '// Multiple tables per type = different sub-maps at the same location',
+    '// Game IDs: 1=Sapphire, 2=Ruby, 3=Emerald, 4=FireRed, 5=LeafGreen',
+    'export const ENCOUNTER_SLOTS = {',
+  ];
 
-const sortedGames = Object.keys(result).map(Number).sort((a, b) => a - b);
-for (const gId of sortedGames) {
-  lines.push(`  ${gId}:{`);
-  const sortedLocs = Object.keys(result[gId]).map(Number).sort(compareLocationForStableOutput);
-  for (const locId of sortedLocs) {
-    const entry = result[gId][locId];
-    const parts = [];
-    for (const k of TYPE_KEYS) {
-      if (!entry[k]) continue;
-      // Compact: each slotTable as inline array
-      const tables = entry[k].map(t => '[' + t.map(s => `[${s.join(',')}]`).join(',') + ']');
-      parts.push(`${k}:[${tables.join(',')}]`);
+  const sortedGames = Object.keys(result).map(Number).sort((a, b) => a - b);
+  for (const gId of sortedGames) {
+    lines.push(`  ${gId}:{`);
+    const sortedLocs = Object.keys(result[gId]).map(Number).sort(compareLocationForStableOutput);
+    for (const locId of sortedLocs) {
+      const entry = result[gId][locId];
+      const parts = [];
+      for (const k of TYPE_KEYS) {
+        if (!entry[k]) continue;
+        // Compact: each slotTable as inline array
+        const tables = entry[k].map(t => '[' + t.map(s => `[${s.join(',')}]`).join(',') + ']');
+        parts.push(`${k}:[${tables.join(',')}]`);
+      }
+      lines.push(`    ${locId}:{${parts.join(',')}},`);
     }
-    lines.push(`    ${locId}:{${parts.join(',')}},`);
+    lines.push(`  },`);
   }
-  lines.push(`  },`);
-}
-lines.push('};');
-lines.push('');
+  lines.push('};');
+  lines.push('');
 
-fs.writeFileSync(OUT, lines.join('\n'), 'utf8');
-console.log(`✓ Written to ${OUT}`);
+  fs.writeFileSync(OUT, lines.join('\n'), 'utf8');
+  console.log(`✓ Written to ${OUT}`);
+}

@@ -8,13 +8,13 @@
 import { SPECIES } from './species.gen3.js';
 import { NATIONAL_DEX } from './nationalDex.gen3.js';
 
-const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const internalByName = new Map(SPECIES.map(([id, name]) => [normalize(name), Number(id)]));
+// Both tables use canonical names. Keep the two Nidoran species distinct.
+const internalByName = new Map(SPECIES.map(([id, name]) => [name, Number(id)]));
 const nameByNational = new Map(NATIONAL_DEX.map(([dex, name]) => [Number(dex), name]));
 
 export function nationalToInternalSpecies(nationalDex) {
   const name = nameByNational.get(Number(nationalDex));
-  const internal = internalByName.get(normalize(name));
+  const internal = internalByName.get(name);
   if (!internal) throw new Error(`No Gen III internal species ID for National Dex ${nationalDex}`);
   return internal;
 }

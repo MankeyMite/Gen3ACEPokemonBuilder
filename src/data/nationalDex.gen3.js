@@ -392,7 +392,7 @@ export const NATIONAL_DEX = [
 
 // Build lookup: normalized name → national dex number
 function normalizeName(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return name.toLowerCase().replace(/♀/g, 'f').replace(/♂/g, 'm').replace(/[^a-z0-9]/g, '');
 }
 
 const _nameToDex = {};

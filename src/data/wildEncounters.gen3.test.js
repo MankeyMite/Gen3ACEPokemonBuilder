@@ -67,4 +67,17 @@ for (const gameId of [1, 2, 3]) {
   }
 }
 
+// The two regions share a map name for 1F, but not a met location.
+for (const gameId of [1, 2, 3, 4, 5]) {
+  const [local, other] = gameId <= 3 ? [70, 132] : [132, 70];
+  assert.ok(getSlotSpecies(gameId, local).length);
+  assert.equal(ENCOUNTER_SLOTS[gameId][other], undefined);
+  assert.ok(Object.values(WILD_ENCOUNTERS).every(games => !games[gameId]?.[other]));
+}
+const mawile = 355;
+assert.deepEqual(WILD_ENCOUNTERS[mawile][3], { 70: [[38], [42], [44]] });
+assert.deepEqual(ENCOUNTER_SLOTS[3][70].l.flat()
+  .filter(([species]) => species === mawile)
+  .map(([, min, max]) => [min, max]), [[38, 38], [38, 38], [42, 42], [44, 44]]);
+
 console.log('wild encounter data tests passed');

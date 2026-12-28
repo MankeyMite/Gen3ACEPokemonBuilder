@@ -82,7 +82,7 @@ const SLOT_CUM = {
 };
 
 function getSlotIndexForType(type, rand100) {
-  if (type === 'swarm_fish_50') {
+  if (type === 'swarm_fish_50' || type === 'swarm_grass_50') {
     return rand100 < 50 ? 0 : -1;
   }
 
@@ -229,7 +229,10 @@ function checkSlotWithLevel(slotState, speciesSlots, allSlotTables, targetSpecie
   const origins = [];
 
   for (const type of Object.keys(speciesSlots)) {
-    const si = getSlotIndexForType(type, slotRand);
+    // A TV outbreak rolls once immediately before nature. Its level is
+    // fixed by the broadcast, so there is no separate level roll.
+    const outbreak = type === 'swarm_grass_50';
+    const si = getSlotIndexForType(type, outbreak ? levelRand % 100 : slotRand);
     if (si < 0) continue;
     if (!speciesSlots[type].has(si)) continue;
 
@@ -256,7 +259,7 @@ function checkSlotWithLevel(slotState, speciesSlots, allSlotTables, targetSpecie
       if (levelsSet.size > 0) {
         const preSlotState = reverse(slotState);
         origins.push({
-          initSeed: type === 'r' ? reverse(preSlotState) : preSlotState,
+          initSeed: outbreak ? slotState : type === 'r' ? reverse(preSlotState) : preSlotState,
           metLevels: [...levelsSet].sort((a, b) => a - b),
           sourceSpecies,
         });
