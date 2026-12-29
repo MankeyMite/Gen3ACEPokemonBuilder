@@ -4,7 +4,7 @@
  * Iterates a slice of the 32-bit seed space, finds Method H1/H2/H4
  * PID+IV combinations, then validates each result against the full
  * wild encounter RNG chain (slot → level → nature → PID loop → IVs)
- * so that every returned result passes PkHex's origin-seed check.
+ * using the original games' encounter generation rules.
  *
  * Message IN  → { startSeed, endSeed, nature, ability, genderThreshold,
  *                 targetGender, tid, sid, wantShiny, minIVs:[6],
@@ -229,8 +229,8 @@ function checkSlotWithLevel(slotState, speciesSlots, allSlotTables, targetSpecie
   const origins = [];
 
   for (const type of Object.keys(speciesSlots)) {
-    // A TV outbreak rolls once immediately before nature. Its level is
-    // fixed by the broadcast, so there is no separate level roll.
+    // TV outbreaks roll once before nature and take their level from the
+    // broadcast. The call used for the normal level roll is the outbreak roll.
     const outbreak = type === 'swarm_grass_50';
     const si = getSlotIndexForType(type, outbreak ? levelRand % 100 : slotRand);
     if (si < 0) continue;
@@ -253,7 +253,7 @@ function checkSlotWithLevel(slotState, speciesSlots, allSlotTables, targetSpecie
                 ((reverse(slotState) >>> 16) % 2880) >= areaRate * 24) continue;
           }
           const minLv = table[si][1], maxLv = table[si][2];
-          levelsSet.add(minLv + (levelRand % (maxLv - minLv + 1)));
+          levelsSet.add(outbreak ? minLv : minLv + (levelRand % (maxLv - minLv + 1)));
         }
       }
       if (levelsSet.size > 0) {

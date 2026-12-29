@@ -1,16 +1,25 @@
 import assert from 'node:assert/strict';
 
 import { SPECIES } from './species.gen3.js';
+import { NATIONAL_DEX, getNationalDexNumber } from './nationalDex.gen3.js';
 import {
   MYSTERY_GIFT_EVENTS_SUPPLEMENTAL,
   MYSTERY_GIFT_POKEMON_SUPPLEMENTAL,
   MYSTERY_GIFT_SUPPLEMENTAL_COUNTS,
+  nationalToInternalSpecies,
 } from './mysteryGiftsSupplemental.gen3.js';
 
 const events = MYSTERY_GIFT_EVENTS_SUPPLEMENTAL;
 const rows = MYSTERY_GIFT_POKEMON_SUPPLEMENTAL;
 const validSpecies = new Set(SPECIES.map(([id]) => Number(id)).filter(Boolean));
 const tags = Object.keys(events);
+
+const speciesNames = new Map(SPECIES);
+for (const [dex, name] of NATIONAL_DEX) {
+  assert.equal(getNationalDexNumber(name), dex);
+  assert.equal(speciesNames.get(nationalToInternalSpecies(dex)), name);
+}
+assert.equal(nationalToInternalSpecies(303), 355, 'Mawile uses its internal Gen III species ID');
 
 assert.equal(tags.length, 100, 'supplement should contain all 100 supported event variants');
 assert.equal(rows.length, 183, 'supplement should contain all 183 event/species rows');

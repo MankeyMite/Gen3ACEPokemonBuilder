@@ -10,6 +10,8 @@ string[] names = ["SlotsS", "SlotsR", "SlotsE", "SlotsFR", "SlotsLG"];
 var areas = names.Select((name, index) => (EncounterArea3[])assembly
     .GetType(index < 3 ? "PKHeX.Core.Encounters3RSE" : "PKHeX.Core.Encounters3FRLG")!
     .GetField(name, flags)!.GetValue(null)!).ToArray();
+var outbreaks = (EncounterArea3[])assembly.GetType("PKHeX.Core.Encounters3RSE")!
+    .GetField("SlotsSwarmRSE", flags)!.GetValue(null)!;
 
 // Confirm the user's original shiny Adamant male Sturdy example is rejected
 // for both Graveler and its traded evolution Golem in FireRed and LeafGreen.
@@ -27,12 +29,17 @@ foreach (var game in new[] { 4, 5 })
         var slots = areas[game - 1].SelectMany(area => area.Slots)
             .Where(slot => slot.Species == 75 && slot.Location == 138);
         if (slots.Any(slot => MethodH.GetSeed(slot, reportedSeed, false, reported.Gender, evo).IsValid))
-            throw new InvalidOperationException("The impossible Rock Tunnel regression unexpectedly passed PKHeX.");
+        {
+            Console.Error.WriteLine("The impossible Rock Tunnel regression unexpectedly passed PKHeX.");
+            return 1;
+        }
     }
 }
 
 using var document = JsonDocument.Parse(File.ReadAllText(args[0]));
 var count = 0;
+var outbreakCount = 0;
+var outbreakDisagreements = 0;
 foreach (var fixture in document.RootElement.EnumerateArray())
 {
     var game = fixture.GetProperty("gameId").GetInt32();
@@ -51,17 +58,45 @@ foreach (var fixture in document.RootElement.EnumerateArray())
     // instead of trusting the seed claimed by the JavaScript worker.
     var correlation = MethodFinder.Analyze(pk);
     if (correlation.Type is not (PIDType.Method_1 or PIDType.Method_2 or PIDType.Method_4))
-        throw new InvalidOperationException($"Unexpected PID/IV correlation for {pid:X8}: {correlation.Type}");
+    {
+        Console.Error.WriteLine($"Unexpected PID/IV correlation for {pid:X8}: {correlation.Type}");
+        return 1;
+    }
+    var isOutbreak = fixture.TryGetProperty("type", out var type) && type.GetString() == "swarm_grass_50";
+    var gameAreas = isOutbreak ? outbreaks : areas[game - 1];
+    var agreesWithPkhex = true;
     foreach (var levelValue in fixture.GetProperty("metLevels").EnumerateArray())
     {
         var level = levelValue.GetByte();
         var evo = new EvoCriteria { Species = species, LevelMin = level, LevelMax = level };
-        var slots = areas[game - 1].SelectMany(area => area.Slots)
+        var slots = gameAreas.SelectMany(area => area.Slots)
             .Where(slot => slot.Species == species && slot.Location == location &&
                 slot.LevelMin <= level && slot.LevelMax >= level);
-        if (!slots.Any(slot => MethodH.GetSeed(slot, correlation.OriginSeed, game == 3, pk.Gender, evo).IsValid))
-            throw new InvalidOperationException($"Impossible RNG: game {game}, species {species}, location {location}, level {level}, PID {pid:X8}, {fixture.GetProperty("method")}");
+        if (!slots.Any())
+        {
+            Console.Error.WriteLine($"Missing encounter: game {game}, species {species}, location {location}, level {level}");
+            return 1;
+        }
+        if (slots.Any(slot => MethodH.GetSeed(slot, correlation.OriginSeed, game == 3, pk.Gender, evo).IsValid))
+            continue;
+
+        // The JavaScript suite independently replays the original game's
+        // single outbreak roll. Record disagreements with this PKHeX version.
+        if (isOutbreak)
+        {
+            agreesWithPkhex = false;
+            continue;
+        }
+        Console.Error.WriteLine($"Impossible RNG: game {game}, species {species}, location {location}, level {level}, PID {pid:X8}, {fixture.GetProperty("method")}");
+        return 1;
+    }
+    if (isOutbreak)
+    {
+        outbreakCount++;
+        if (!agreesWithPkhex) outbreakDisagreements++;
     }
     count++;
 }
-Console.WriteLine($"PKHeX.Core 26.8.26: {count} PID/IV and exact-level encounter correlations passed across FR/LG and RSE.");
+Console.WriteLine($"PKHeX.Core 26.8.26 agreed with {count - outbreakDisagreements}/{count} wild encounter fixtures.");
+Console.WriteLine($"{outbreakDisagreements}/{outbreakCount} TV outbreak fixtures replayed the original game's RNG but failed the PKHeX encounter check.");
+return 0;

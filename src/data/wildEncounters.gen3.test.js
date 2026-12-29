@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 import { ENCOUNTER_SLOTS } from './encounterSlots.gen3.js';
 import { WILD_ENCOUNTERS } from './wildEncounters.gen3.js';
+import { SPECIES } from './species.gen3.js';
 
 const ZUBAT_SPECIES_ID = 41;
 const EMERALD_ALTERING_CAVE_LOCATION_ID = 210;
@@ -79,5 +80,43 @@ assert.deepEqual(WILD_ENCOUNTERS[mawile][3], { 70: [[38], [42], [44]] });
 assert.deepEqual(ENCOUNTER_SLOTS[3][70].l.flat()
   .filter(([species]) => species === mawile)
   .map(([, min, max]) => [min, max]), [[38, 38], [38, 38], [42, 42], [44, 44]]);
+
+for (const gameId of [4, 5]) {
+  assert.ok(WILD_ENCOUNTERS[72][gameId][167], 'Tentacool can be caught outside Trainer Tower');
+  assert.equal(ENCOUNTER_SLOTS[gameId][179], undefined, 'no wild encounters inside Trainer Tower');
+  assert.deepEqual(Object.keys(WILD_ENCOUNTERS[201][gameId]).map(Number), [188, 189, 190, 191, 192, 193, 194]);
+}
+for (const gameId of [1, 2, 3]) {
+  assert.ok(WILD_ENCOUNTERS[311][gameId][32].some(([min, max = min]) => min <= 15 && max >= 15));
+  assert.ok(ENCOUNTER_SLOTS[gameId][32].swarm_grass_50.some(([[species, min, max]]) =>
+    species === 311 && min === 15 && max === 15), 'level 15 Surskit on Route 117 is a TV outbreak');
+}
+
+// The location picker and PID Finder must agree at every capture level.
+const speciesIds = new Set(SPECIES.filter(([, name]) => /[a-z]/i.test(name) && name !== 'Egg').map(([id]) => id));
+const slotLevels = new Set();
+for (const [game, locations] of Object.entries(ENCOUNTER_SLOTS)) {
+  for (const [location, types] of Object.entries(locations)) {
+    for (const tables of Object.values(types)) {
+      for (const table of tables) {
+        for (const [species, min, max] of table) {
+          assert.ok(speciesIds.has(species), `unknown species ID ${species} in encounter slots`);
+          for (let level = min; level <= max; level++) slotLevels.add(`${species}/${game}/${location}/${level}`);
+        }
+      }
+    }
+  }
+}
+const wildLevels = new Set();
+for (const [species, games] of Object.entries(WILD_ENCOUNTERS)) {
+  for (const [game, locations] of Object.entries(games)) {
+    for (const [location, ranges] of Object.entries(locations)) {
+      for (const [min, max = min] of ranges) {
+        for (let level = min; level <= max; level++) wildLevels.add(`${species}/${game}/${location}/${level}`);
+      }
+    }
+  }
+}
+assert.deepEqual(wildLevels, slotLevels);
 
 console.log('wild encounter data tests passed');

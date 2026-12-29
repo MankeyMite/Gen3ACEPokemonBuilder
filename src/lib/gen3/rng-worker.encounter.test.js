@@ -121,7 +121,11 @@ for (const gameId of [1, 2, 3, 4, 5]) {
       fixtures.push({ gameId, location, species, type, ...result });
     }
     // IV recovery must enforce the same encounter constraints as brute search.
-    const sample = results[0];
+    // For outbreaks use a result the previous two-roll filter would drop.
+    const sample = type === 'swarm_grass_50'
+      ? results.find(result => (result.initSeed >>> 16) % 100 >= 50)
+      : results[0];
+    assert.ok(sample, `${gameId}/${type} must allow an outbreak even when the preceding RNG value is 50 or higher`);
     const ivs = ['hp','atk','def','spa','spd','spe'].map(key => sample.ivs[key]);
     const recovered = search({ gameId, slotTables: { [type]: tables }, targetSpecies: species,
       minIVs: ivs, maxIVs: ivs });

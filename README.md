@@ -68,6 +68,8 @@ script. The generated validator bundle is local-only and ignored by Git.
 Run the wild PID finder's RNG regression checks against the pinned PKHeX.Core
 with `node scripts/verify-wild-rng.mjs` (requires the .NET 10 SDK). This covers
 FR/LG and RSE, H1/H2/H4, both search paths, and Rock Smash activation rates.
+TV outbreak results are checked by replaying the original games' RNG.
+Disagreements with PKHeX are reported separately.
 
 Legality verification is powered by [PKHeX.Core](https://github.com/kwsch/PKHeX),
 created by Kaphotics and contributors.
