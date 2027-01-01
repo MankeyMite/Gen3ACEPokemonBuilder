@@ -1,3 +1,13 @@
+Patch Notes - (V.0.5.7) - January 1, 2027.
+- Updated the legality checker to PKHeX.Core 26.12.2.
+- Made it easier to see which ribbons can be selected and added a warning for ribbons that are currently unobtainable in FRLG on the Switch.
+- Fixed the PID finder for outbreak Pokemon in Ruby, Sapphire and Emerald.
+- Fixed several incorrect met locations and added the missing wild encounters for Mawile in Emerald.
+- You can now change the hatch location for the Pokemon Box Ruby/Sapphire eggs.
+- Fixed a bug where the stats and Hidden Power did not always update after changing the nature of a preset Pokemon.
+- Added the moves Shedinja can learn when Nincada evolves into Ninjask.
+- Fixed some Pokemon not showing up as genderless and a bug where Nidoran♀ was mistaken for Nidoran♂.
+
 Patch Notes - (V.0.5.6) - December 10, 2026.
 - Added Pokemon Box Ruby/Sapphire RNG results to static legendaries, making method 4 available for Hoenn legendaries.
 - Added method 4 RNG to the Togepi egg from FRLG.
