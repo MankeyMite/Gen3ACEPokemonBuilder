@@ -42,6 +42,19 @@ export const GEN3_BATTLE_FRONTIER_BANNED_SPECIES = new Set([
 ]);
 
 const CONTEST_KEYS = Object.freeze(['cool', 'beauty', 'cute', 'smart', 'tough']);
+// Revisit when Switch FRLG can trade with Hoenn or Orre games.
+const SWITCH_FRLG_UNREACHABLE_RIBBONS = new Set([
+  ...CONTEST_KEYS, 'winning', 'victory', 'artist', 'effort', 'national', 'earth',
+]);
+
+export function getSwitchFrlgRibbonWarning(ribbons) {
+  const names = GEN3_RIBBON_CONTROLS
+    .filter(({ key }) => SWITCH_FRLG_UNREACHABLE_RIBBONS.has(key) && ribbons[key])
+    .map(({ label }) => label);
+  if (!names.length) return '';
+  return `Switch FRLG cannot currently obtain ${names.join(', ')}. Pokémon HOME may reject this transfer.`;
+}
+
 const COMMON_KEYS = Object.freeze(['champion', 'artist', 'effort', 'earth']);
 const EVENT_EXACT_KEYS = Object.freeze([
   'battleChampion',

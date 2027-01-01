@@ -11,7 +11,7 @@ namespace PkhexValidator;
 public static partial class ValidatorBridge
 {
     private const int Gen3StoredSize = 80;
-    public const string PinnedPkhexVersion = "26.8.26";
+    public const string PinnedPkhexVersion = "26.12.2";
     public const string CartridgeEnvironment = "gba-cartridge";
     public const string SwitchEnvironment = "switch-frlg";
 

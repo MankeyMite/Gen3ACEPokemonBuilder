@@ -8,10 +8,19 @@ import {
   GEN3_RIBBON_CONTROLS,
   RIBBON_LEGALITY_STATE,
   getGen3RibbonLegality,
+  getSwitchFrlgRibbonWarning,
   validateGen3RibbonSelection,
 } from './ribbonLegality.js';
 
 const { OPTIONAL, REQUIRED, FORBIDDEN, UNKNOWN } = RIBBON_LEGALITY_STATE;
+
+assert.equal(getSwitchFrlgRibbonWarning({ champion: true, fatefulEncounter: true }), '');
+assert.match(getSwitchFrlgRibbonWarning({ artist: true }), /Artist Ribbon/);
+assert.match(getSwitchFrlgRibbonWarning({ effort: true }), /Effort Ribbon/);
+const mewtwoWarning = getSwitchFrlgRibbonWarning({ champion: true, artist: true, effort: true });
+assert.match(mewtwoWarning, /Artist Ribbon, Effort Ribbon/);
+assert.doesNotMatch(mewtwoWarning, /Champion/);
+assert.match(getSwitchFrlgRibbonWarning({ cool: 1, earth: true }), /Cool Ribbon, Earth Ribbon/);
 
 const baseMysteryGiftData = JSON.parse(fs.readFileSync(
   new URL('../data/Mystery gift pokemon gen 3.json', import.meta.url),

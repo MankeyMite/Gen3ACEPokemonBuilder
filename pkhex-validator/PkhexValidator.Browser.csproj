@@ -13,7 +13,7 @@
     <TrimMode>copyused</TrimMode>
 
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <PkhexCoreVersion>[26.8.26]</PkhexCoreVersion>
+    <PkhexCoreVersion>[26.12.2]</PkhexCoreVersion>
   </PropertyGroup>
 
   <ItemGroup>

@@ -97,6 +97,6 @@ foreach (var fixture in document.RootElement.EnumerateArray())
     }
     count++;
 }
-Console.WriteLine($"PKHeX.Core 26.8.26 agreed with {count - outbreakDisagreements}/{count} wild encounter fixtures.");
+Console.WriteLine($"PKHeX.Core 26.12.2 agreed with {count - outbreakDisagreements}/{count} wild encounter fixtures.");
 Console.WriteLine($"{outbreakDisagreements}/{outbreakCount} TV outbreak fixtures replayed the original game's RNG but failed the PKHeX encounter check.");
 return 0;

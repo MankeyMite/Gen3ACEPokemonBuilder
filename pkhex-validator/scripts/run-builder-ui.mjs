@@ -861,7 +861,7 @@ try {
     };
   })()`);
   if (!gbaReport.open || gbaReport.result !== 'Verified' || !gbaReport.environment.includes('gba-cartridge') ||
-      gbaReport.version !== '26.8.26' || gbaReport.checksum !== 'Valid' || gbaReport.verboseLength < 10 ||
+      gbaReport.version !== '26.12.2' || gbaReport.checksum !== 'Valid' || gbaReport.verboseLength < 10 ||
       gbaReport.validLineCount === 0) {
     throw new Error(`Unexpected GBA report: ${JSON.stringify(gbaReport)}`);
   }

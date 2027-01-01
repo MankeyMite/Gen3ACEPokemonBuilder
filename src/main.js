@@ -122,6 +122,7 @@ import {
   GEN3_RIBBON_CONTROLS,
   RIBBON_LEGALITY_STATE,
   getGen3RibbonLegality,
+  getSwitchFrlgRibbonWarning,
   validateGen3RibbonSelection,
 } from './domain/ribbonLegality.js';
 import { preloadPkhexValidator, validateExactStoredPokemon } from './lib/pkhexValidator.js';
@@ -248,7 +249,8 @@ function renderPkhexVerificationStatus(state) {
   const retryButton = document.getElementById('pkhexRetryBtn');
   if (!container || !label || !reportButton || !retryButton) return;
 
-  container.dataset.state = state;
+  const warning = latestPkhexAttempt?.homeWarning;
+  container.dataset.state = state === 'verified' && warning ? 'warning' : state;
   container.hidden = state === 'idle';
   reportButton.hidden = true;
   retryButton.hidden = true;
@@ -256,7 +258,7 @@ function renderPkhexVerificationStatus(state) {
   if (state === 'checking') {
     label.textContent = '⏳ Verifying with PKHeX...';
   } else if (state === 'verified') {
-    label.textContent = '✓ Verified by PKHeX.Core';
+    label.textContent = warning ? '⚠ Switch transfer warning' : '✓ Verified by PKHeX.Core';
     reportButton.hidden = false;
   } else if (state === 'failed') {
     label.textContent = '✕ PKHeX verification failed';
@@ -267,6 +269,7 @@ function renderPkhexVerificationStatus(state) {
   } else {
     label.textContent = '';
   }
+  if (warning) label.textContent += ' — ' + warning;
 }
 
 function formatPkhexEnvironment(environment) {
@@ -345,6 +348,7 @@ function openPkhexLegalityReport(event) {
   const verified = isFullyPkhexVerified(latestPkhexResult);
   const checksum = isPkhexChecksumValid(latestPkhexResult);
   setPkhexReportValue('pkhexReportResult', verified ? 'Verified' : 'Failed');
+  setPkhexReportValue('pkhexHomeWarning', latestPkhexAttempt?.homeWarning || '');
   setPkhexReportValue('pkhexReportEnvironment', formatPkhexEnvironment(latestPkhexResult.environment));
   setPkhexReportValue('pkhexReportVersion', latestPkhexResult.pkhexVersion || 'Unknown');
   setPkhexReportValue('pkhexReportChecksum', checksum ? 'Valid' : 'Invalid');
@@ -375,10 +379,13 @@ function beginPkhexVerification(sourceBytes, environment = pkhexLegalityEnvironm
   }
 
   // This is the exact final encrypted stored-Pokémon buffer used by the ACE
-  // payload. Copy it at the Generate boundary and do not reinterpret it here.
+  // payload. Keep the local transfer check separate from the raw Core verdict.
   const exactBytes = sourceBytes.slice();
   const requestToken = ++pkhexGenerationToken;
-  latestPkhexAttempt = { bytes: exactBytes.slice(), environment };
+  const homeWarning = environment === PKHEX_ENVIRONMENT.SWITCH_FRLG
+    ? getSwitchFrlgRibbonWarning(parsePokemonBytes(toHexString(exactBytes)).ribbons)
+    : '';
+  latestPkhexAttempt = { bytes: exactBytes.slice(), environment, homeWarning };
   latestPkhexResult = null;
   renderPkhexVerificationStatus('checking');
 
@@ -413,6 +420,7 @@ function clearPkhexVerification() {
   closePkhexLegalityReport();
   renderPkhexVerificationStatus('idle');
   setPkhexReportValue('pkhexReportResult', 'Not checked');
+  setPkhexReportValue('pkhexHomeWarning', '');
   setPkhexReportValue('pkhexReportEnvironment', 'Unknown');
   setPkhexReportValue('pkhexReportVersion', 'Unknown');
   setPkhexReportValue('pkhexReportChecksum', 'Unknown');
@@ -7992,9 +8000,6 @@ function boot(){
           }
         }
         el.disabled = Boolean(shouldLock);
-        el.style.pointerEvents = shouldLock ? 'none' : '';
-        el.style.opacity = shouldLock ? '0.6' : '';
-        el.style.cursor = shouldLock ? 'not-allowed' : '';
         el.title = shouldLock ? policy.reason : '';
         const row = el.closest('.row');
         if (row) row.title = shouldLock ? policy.reason : '';

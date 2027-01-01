@@ -1404,6 +1404,9 @@ body.encounter-roamer .shiny-external { display: none; }
 .pkhex-verification-status[hidden] { display: none; }
 .pkhex-verification-status[data-state="verified"] #pkhexVerificationText { color: #86efac; }
 .pkhex-verification-status[data-state="failed"] #pkhexVerificationText { color: #fca5a5; }
+#pkhexHomeWarning:empty { display: none; }
+#pkhexHomeWarning,
+.pkhex-verification-status[data-state="warning"] #pkhexVerificationText,
 .pkhex-verification-status[data-state="unavailable"] #pkhexVerificationText { color: #fcd34d; }
 
 .pkhex-inline-action {

@@ -1279,9 +1279,9 @@
   accent-color: var(--accent);
 }
 
-.builder-mobile .ribbon-event-fields .row:has(input:disabled) label {
-  color: var(--muted);
-  cursor: default;
+.builder-mobile .ribbon-event-fields .row:has(input:disabled) {
+  background: transparent;
+  border-color: transparent;
 }
 
 .builder-mobile #pidFinderResults:has(#pfResultCount:empty) {

@@ -987,7 +987,7 @@ main.layout-vertical .builder-workbench > .card {
 }
 
 .builder-desktop .ribbon-fields label {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
 }
 
 .builder-desktop .ribbon-label-suffix {
@@ -997,7 +997,7 @@ main.layout-vertical .builder-workbench > .card {
 .builder-desktop .ribbon-contest-fields select:not([multiple]) {
   min-height: 2.125rem;
   padding-inline-start: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   background-image:
     linear-gradient(45deg, transparent 42%, var(--label) 43% 57%, transparent 58%),
     linear-gradient(135deg, transparent 42%, var(--label) 43% 57%, transparent 58%);
@@ -1015,8 +1015,18 @@ main.layout-vertical .builder-workbench > .card {
   flex-direction: row-reverse;
   justify-content: flex-end;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 1.7rem;
+  gap: 0.55rem;
+  padding-inline: 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+}
+
+.builder-desktop .ribbon-event-fields label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 2.2rem;
 }
 
 .builder-desktop :is(.contest-sheen-toggle, .ribbon-event-fields) input[type="checkbox"] {
@@ -1026,21 +1036,69 @@ main.layout-vertical .builder-workbench > .card {
 
 .builder-desktop .ribbon-event-fields input {
   flex: none;
-  width: 0.625rem;
-  height: 0.625rem;
+  width: 1rem;
+  height: 1rem;
 }
 
 .builder-desktop .ribbon-event-fields input:not(:checked) {
   appearance: none;
   padding: 0;
-  border: 1px solid var(--label);
-  border-radius: 2px;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  background: var(--input);
+}
+
+/* Shared ribbon states for the desktop panel and mobile details page. */
+.ribbon-fields .row:has(> :enabled) label {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.ribbon-fields .row > :enabled,
+.ribbon-fields .row:has(> :enabled) label,
+.builder-desktop .contest-sheen-toggle:has(input:enabled) label {
+  cursor: pointer;
+}
+
+.ribbon-fields .ribbon-event-fields .row:has(input:enabled),
+.ribbon-fields .ribbon-contest-fields select:enabled {
+  border-color: #467790;
+  background-color: var(--desktop-inset);
+}
+
+.ribbon-fields .ribbon-event-fields .row:has(input:enabled):is(:hover, :focus-within, :has(:checked)),
+.ribbon-fields .ribbon-contest-fields select:enabled:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background-color: #193d50;
+}
+
+.ribbon-fields .row:has(> :disabled),
+.ribbon-fields .row:has(> :disabled) > * {
+  color: #869eae;
+  cursor: not-allowed;
+}
+
+.ribbon-fields .ribbon-event-fields input:disabled:not(:checked) {
+  border-color: #526b7b;
   background: transparent;
 }
 
-.builder-desktop .ribbon-event-fields .row:has(input:enabled) label,
-.builder-desktop .contest-sheen-toggle:has(input:enabled) label {
-  cursor: pointer;
+.ribbon-fields .row:has(> :disabled) label::after {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-inline-start: 0.35em;
+  vertical-align: -0.08em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='7' width='12' height='8' rx='2'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ribbon-fields .ribbon-contest-fields select:disabled:not([multiple]) {
+  color: #869eae;
+  background: transparent;
+  border-style: dashed;
 }
 
 .builder-step-footer {

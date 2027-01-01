@@ -10,9 +10,9 @@
       },
       "PKHeX.Core": {
         "type": "Direct",
-        "requested": "[26.8.26, 26.8.26]",
-        "resolved": "26.8.26",
-        "contentHash": "4xdfdIb4lSHnxn9lkLdGvXUubsWmSYZjynSe2XQVHYzHR1H/yoRgeoLHlyiJT5TknqrKgLDVvC6pJNO0iq53NA=="
+        "requested": "[26.12.2, 26.12.2]",
+        "resolved": "26.12.2",
+        "contentHash": "5tZUYkA9oY6vJtWiXdAnI/YIywqJNytxXR/5sOdd/dRLh3fCC6rmqquZQy/DjI809X6+LZJjvvQpXRF87L4nTg=="
       }
     },
     "net10.0/browser-wasm": {}
